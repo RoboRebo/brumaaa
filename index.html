@@ -45,7 +45,6 @@ html{scroll-behavior:smooth;scroll-snap-type:y mandatory}
 .b-arrow svg{transition:transform .6s ease}
 @media (hover:hover){.b-prev:hover svg{transform:translateX(-4px)}.b-next:hover svg{transform:translateX(4px)}}
 .b-tab{transition:transform .3s ease,text-shadow .6s ease}
-.b-tab[aria-pressed="true"]{transform:translateY(-3px)}
 .b-nav,.b-back{transition:transform .3s ease,text-shadow .6s ease}
 @media (hover:hover){.b-nav:hover,.b-back:hover{transform:translateY(-2px);text-shadow:0 0 14px rgba(71,70,75,.35),1px 1px 0 rgba(71,70,75,.3),2px 2px 0 rgba(71,70,75,.18)}}
 .b-shirt img{filter:drop-shadow(0 22px 18px rgba(46,42,46,.3)) drop-shadow(0 6px 6px rgba(46,42,46,.2));-webkit-filter:drop-shadow(0 22px 18px rgba(46,42,46,.3)) drop-shadow(0 6px 6px rgba(46,42,46,.2));transition:filter 1s ease,-webkit-filter 1s ease}
@@ -55,6 +54,8 @@ html{scroll-behavior:smooth;scroll-snap-type:y mandatory}
 @media (hover:hover){.b-shirt:hover{rotate:y -24deg;scale:1.04}}
 @media (hover:hover){.b-shirt:hover img{filter:drop-shadow(-18px 30px 22px rgba(46,42,46,.38)) drop-shadow(0 6px 6px rgba(46,42,46,.22));-webkit-filter:drop-shadow(-18px 30px 22px rgba(46,42,46,.38)) drop-shadow(0 6px 6px rgba(46,42,46,.22))}}
 @media (hover:hover){.b-shirt.is-back:hover img{filter:blur(2px) saturate(.75) drop-shadow(-18px 30px 22px rgba(46,42,46,.38));-webkit-filter:blur(2px) saturate(.75) drop-shadow(-18px 30px 22px rgba(46,42,46,.38))}}
+@keyframes imgSwap{from{opacity:.15;transform:scale(.985)}to{opacity:1;transform:none}}
+.img-swap{animation:imgSwap .45s cubic-bezier(.2,.7,.2,1) both}
 #oso img{border-radius:18px;box-shadow:0 24px 40px rgba(20,10,15,.4),0 6px 10px rgba(20,10,15,.25);transition:rotate .7s cubic-bezier(.2,.8,.25,1),scale .7s ease,box-shadow .7s ease}
 @media (hover:hover){#oso img:hover{rotate:y 12deg;scale:1.03;box-shadow:-18px 30px 50px rgba(20,10,15,.5)}}
 @keyframes fogFlip{from{opacity:0;filter:blur(14px);transform:perspective(1200px) rotateY(-30deg) translateZ(-100px)}to{opacity:1;filter:none;transform:perspective(1200px)}}
@@ -159,15 +160,15 @@ html{scroll-snap-type:y proximity}
 <button type="button" class="b-tab" data-side="front" aria-pressed="false" style="min-height: 44px; padding: 0 2px; border: none; border-bottom: 2px solid transparent; background: transparent; color: #352B30; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer">01 / Frente</button>
 <button type="button" class="b-tab" data-side="back" aria-pressed="true" style="min-height: 44px; padding: 0 2px; border: none; border-bottom: 2px solid #2E2A2E; background: transparent; color: #2E2A2E; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer">02 / Espalda</button>
 </div>
-<div style="width: min(100%, 260px); background: #A3868A; border: 1px solid rgba(46,42,46,0.3); overflow: hidden">
-<img id="detailImg" src="img/origen-espalda.jpg" alt="Origen, vista de espalda" style="display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain">
+<div style="width: min(100%, 320px); border-radius: 12px; overflow: hidden; background: #613F4C; box-shadow: 0 18px 30px rgba(53,43,48,0.28)">
+<img id="detailImg" src="img/origen-espalda.jpg" alt="Origen, vista de espalda" style="display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover">
 </div>
 <p id="curDesc" style="margin: 0; font: 400 16px/1.5 'Jost', sans-serif; color: #2E2A2E">Bordado de oso y frase en serigrafía.</p>
-<dl style="margin: 0; display: grid; grid-template-columns: 110px 1fr; gap: 10px 16px; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase">
-<dt style="color: #352B30">Material</dt><dd style="margin: 0; color: #2E2A2E">100% Algodón Peinado</dd>
-<dt style="color: #352B30">Color</dt><dd id="curColor" style="margin: 0; color: #2E2A2E">Beige Hueso</dd>
-<dt style="color: #352B30">Tallas</dt><dd style="margin: 0; color: #2E2A2E">S / M / L / XL</dd>
-<dt style="color: #352B30">Precio</dt><dd style="margin: 0; color: #2E2A2E">$649</dd>
+<dl style="margin: 0; display: grid; grid-template-columns: 110px 1fr; align-items: baseline; gap: 12px 16px; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase">
+<dt style="color: #352B30">Material</dt><dd style="margin: 0; color: #2E2A2E; font: 400 16px/1.35 'Jost', sans-serif; letter-spacing: 0.01em; text-transform: none">100% Algodón Peinado</dd>
+<dt style="color: #352B30">Color</dt><dd id="curColor" style="margin: 0; color: #2E2A2E; font: 400 16px/1.35 'Jost', sans-serif; letter-spacing: 0.01em; text-transform: none">Beige Hueso</dd>
+<dt style="color: #352B30">Tallas</dt><dd style="margin: 0; color: #2E2A2E; font: 400 16px/1.35 'Jost', sans-serif; letter-spacing: 0.01em; text-transform: none">S / M / L / XL</dd>
+<dt style="color: #352B30">Precio</dt><dd style="margin: 0; color: #2E2A2E; font: 400 16px/1.35 'Jost', sans-serif; letter-spacing: 0.01em; text-transform: none">$649</dd>
 </dl>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px" role="group" aria-label="Talla">
 <span style="font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: #352B30; margin-right: 8px">Talla</span>
@@ -205,7 +206,7 @@ html{scroll-snap-type:y proximity}
 </div>
 </div>
 </section>
-<div style="position: absolute; left: 24px; right: 24px; bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: #DED7C8; border-top: 1px solid rgba(222,215,200,0.3); padding-top: 18px">
+<div style="position: absolute; left: max(24px, calc((100% - 1312px) / 2)); right: max(24px, calc((100% - 1312px) / 2)); bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: #DED7C8; border-top: 1px solid rgba(222,215,200,0.3); padding-top: 18px">
 <span>Página de prueba · 2026</span>
 <span>[INSTAGRAM DE LA MARCA] · [CORREO DE CONTACTO]</span>
 </div>
@@ -277,7 +278,8 @@ html{scroll-snap-type:y proximity}
 
     var side = st.side === 'front' ? 'frente' : 'espalda';
     var img = $('#detailImg');
-    img.src = 'img/' + cur.img + '-' + side + '.jpg';
+    var nextSrc = 'img/' + cur.img + '-' + side + '.jpg';
+    if (img.getAttribute('src') !== nextSrc) { img.src = nextSrc; img.classList.remove('img-swap'); void img.offsetWidth; img.classList.add('img-swap'); }
     img.alt = cur.alt + ', vista de ' + side;
 
     $$('.b-tab').forEach(function (b) {
@@ -318,7 +320,7 @@ html{scroll-snap-type:y proximity}
         '<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">' +
         "<span style=\"font: 600 16px 'Jost', sans-serif; color: #363638\"></span>" +
         "<span style=\"font: 400 14px 'Jost', sans-serif; color: #4D4D50\"></span></div>" +
-        "<button type=\"button\" class=\"b-link\" style=\"min-height: 44px; padding: 0 4px; border: none; border-bottom: 1px solid #643A4C; background: transparent; color: #643A4C; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer\">Quitar</button>";
+        "<button type=\"button\" class=\"b-link\" style=\"min-height: 44px; padding: 0 4px; border: none; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; background: transparent; color: #643A4C; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer\">Quitar</button>";
       var spans = row.querySelectorAll('span');
       spans[0].textContent = c.name;
       spans[1].textContent = 'Talla ' + c.size + ' · ' + c.qty + ' pza';
