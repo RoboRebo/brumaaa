@@ -63,6 +63,12 @@ html{scroll-behavior:smooth;scroll-snap-type:y mandatory}
 section[aria-label="Tu bolsa"]{animation:fogFlip .7s cubic-bezier(.2,.8,.25,1) both;transform-origin:top right;border-radius:18px;backdrop-filter:blur(10px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}}
 
+/* ===== Accesibilidad: foco visible con teclado y anclas bajo el encabezado fijo ===== */
+button:focus-visible{outline:2px solid #643A4C;outline-offset:4px}
+#oso button:focus-visible{outline-color:#DED7C8}
+.b-shirt:focus-visible{outline-offset:-2px;border-radius:12px}
+#browse,#detail{scroll-margin-top:calc(var(--hh, 73px) + 16px)}
+
 /* ===== Celular: encabezado compacto en dos filas (logo / menú completo) ===== */
 @media (max-width: 640px){
 .site-hd{padding:8px 24px 4px !important;row-gap:0 !important}
@@ -298,7 +304,9 @@ html{scroll-snap-type:y proximity}
     });
 
     $$('.nav-sec').forEach(function (b) {
-      b.style.borderBottomColor = +b.getAttribute('data-go') === st.cur ? '#47464B' : 'transparent';
+      var on = +b.getAttribute('data-go') === st.cur;
+      b.style.borderBottomColor = on ? '#47464B' : 'transparent';
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
 
     var count = st.cart.reduce(function (n, c) { return n + c.qty; }, 0);
@@ -359,6 +367,16 @@ html{scroll-snap-type:y proximity}
   $('#cartBtn').addEventListener('click', function () { set({ cartOpen: !st.cartOpen }); });
   $('#cartClose').addEventListener('click', function () { set({ cartOpen: false }); });
   $('#checkout').addEventListener('click', function () { set({ checkoutMsg: true }); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && st.cartOpen) { set({ cartOpen: false }); $('#cartBtn').focus(); }
+  });
+  document.addEventListener('click', function (e) {
+    if (!st.cartOpen) return;
+    var t = e.target;
+    // Los botones Quitar se recrean al renderizar: si ya no están en la página, el clic fue dentro.
+    if (!document.contains(t) || $('#cart').contains(t) || $('#cartBtn').contains(t) || $('#add').contains(t)) return;
+    set({ cartOpen: false });
+  });
 
   // Scroll: sección actual y parallax de respaldo
   var tops = [0, 0, 0], raf = 0;
