@@ -4,339 +4,381 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>brumaaa</title>
+<link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Federo&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Federo&amp;family=Jost:wght@400;500;600&amp;display=swap">
 <style>
-  :root{
-    --turtledove:#DED7C8; --mauve:#AF9294; --violet:#643A4C; --eggplant:#613F4C; --blackhole:#47464B;
-    --ink:#2E2A2E; --ink2:#352B30; --guinda:#600E1D;
-  }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth;scroll-snap-type:y mandatory}
-  body{margin:0;background:var(--mauve);color:var(--ink);font-family:'Jost',sans-serif;overflow-x:clip}
-  button{font:inherit}
-  .label{font:500 12px 'Jost',sans-serif;letter-spacing:.22em;text-transform:uppercase}
-  .serif{font-family:'Federo',serif;font-weight:400}
+body{margin:0;background:#AF9294}
+a{color:#47464B}a:hover{color:#000000}
+html{scroll-behavior:smooth;scroll-snap-type:y mandatory}
+@keyframes bru-px{from{transform:translate3d(0,calc(var(--k) * 100vh),0)}to{transform:translate3d(0,calc(var(--k) * -100vh),0)}}
+.px{will-change:transform;backface-visibility:hidden}
+@supports (animation-timeline: view()){
+.sec0{view-timeline:--s0 block}.sec1{view-timeline:--s1 block}.sec2{view-timeline:--s2 block}
+.px{animation:bru-px linear both;animation-range:cover 0% cover 100%}
+.t0{animation-timeline:--s0}.t1{animation-timeline:--s1}.t2{animation-timeline:--s2}
+}
+@media (prefers-reduced-motion:reduce){.px{animation:none !important;transform:none !important}}
+@keyframes bru-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.bru-in{animation:bru-in .7s cubic-bezier(.2,.7,.2,1) both}
+.bru-d1{animation-delay:.08s}.bru-d2{animation-delay:.16s}.bru-d3{animation-delay:.24s}.bru-d4{animation-delay:.32s}
+@media (prefers-reduced-motion:reduce){.bru-in{animation:none}}
 
-  /* ---------- Barra ---------- */
-  .bar{position:fixed;top:0;left:0;right:0;z-index:40;background:var(--turtledove);border-bottom:1px solid rgba(71,70,75,.18)}
-  .bar header{position:relative;max-width:1360px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px}
-  .logo-btn{min-height:44px;padding:0;border:none;background:transparent;cursor:pointer;display:flex;align-items:center}
-  .logo-btn img{display:block;height:30px;width:auto}
-  nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px}
-  nav button{min-height:44px;padding:0;border:none;border-bottom:1px solid transparent;background:transparent;color:var(--blackhole);cursor:pointer}
-  nav button.on{border-bottom-color:var(--blackhole)}
-
-  /* ---------- Bolsa ---------- */
-  .cart{position:absolute;top:100%;right:24px;width:min(380px,calc(100% - 48px));background:var(--turtledove);color:#363638;padding:24px;display:none;flex-direction:column;gap:16px;box-shadow:0 24px 60px rgba(46,42,46,.3)}
-  .cart.open{display:flex}
-  .cart h2{margin:0;font-size:28px;color:var(--violet)}
-  .cart-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
-  .icon-btn{width:44px;height:44px;border:none;background:transparent;color:var(--violet);cursor:pointer;display:flex;align-items:center;justify-content:center}
-  .cart p{margin:0;font:400 16px/1.5 'Jost',sans-serif}
-  .cart-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(100,58,76,.25)}
-  .cart-item b{display:block;font-weight:600;font-size:16px}
-  .cart-item small{font-size:14px;color:#4D4D50}
-  .link-btn{min-height:44px;padding:0 4px;border:none;border-bottom:1px solid var(--violet);background:transparent;color:var(--violet);cursor:pointer}
-  .total{display:flex;justify-content:space-between;font:500 16px 'Jost',sans-serif;border-top:1px solid rgba(100,58,76,.25);padding-top:14px}
-  .solid-btn{min-height:52px;border:none;background:var(--violet);color:var(--turtledove);cursor:pointer}
-
-  /* ---------- Secciones ---------- */
-  .sec{position:relative;min-height:100vh;scroll-snap-align:start;padding:112px 0 80px;display:flex;align-items:center;overflow:hidden}
-  .wrap{width:100%;max-width:1360px;margin:0 auto;padding:0 24px}
-  .px{will-change:transform}
-
-  #marca{background:var(--turtledove)}
-  #marca .wrap{display:flex;flex-direction:column;align-items:center;gap:28px;text-align:center}
-  #marca h1{margin:0;width:min(88vw,900px)}
-  #marca h1 img{display:block;width:100%;height:auto}
-  .quote{margin:0;max-width:22ch;font-size:clamp(32px,4.6vw,64px);line-height:1.15;color:var(--eggplant)}
-  .about{margin:0;max-width:56ch;font:400 17px/1.6 'Jost',sans-serif;color:var(--blackhole)}
-
-  #coleccion{background:var(--mauve);align-items:flex-start}
-  #coleccion .wrap{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:24px 56px}
-  .rail{flex:999 1 520px;min-width:0;max-width:820px;position:relative;aspect-ratio:5/4}
-  .rail svg.line{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
-  .counter{position:absolute;left:0;top:46%;display:flex;flex-direction:column;align-items:center;gap:10px;font:500 12px 'Jost',sans-serif;letter-spacing:.12em;color:var(--ink2)}
-  .counter i{display:block;width:1px;height:44px;background:var(--ink2)}
-  .shirt{position:absolute;padding:0;margin:0;border:none;background:transparent;cursor:pointer;transform-origin:50% -9.67%;
-    transition:left .8s cubic-bezier(.2,.7,.2,1),top .8s cubic-bezier(.2,.7,.2,1),width .8s cubic-bezier(.2,.7,.2,1),opacity .5s ease,transform .7s cubic-bezier(.2,.8,.25,1)}
-  .shirt img{display:block;width:100%;height:auto}
-  .shirt svg{position:absolute;left:43%;width:14%;bottom:96.5%;display:block;overflow:visible}
-
-  .panel{flex:1 1 300px;min-width:0;max-width:440px;display:flex;flex-direction:column;animation:in .7s cubic-bezier(.2,.7,.2,1) both}
-  .panel[hidden]{display:none}
-  #browse{gap:22px}
-  #detail{gap:18px}
-  @keyframes in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-  .panel h2{margin:0;color:var(--ink);line-height:1.02}
-  #browse h2{font-size:clamp(40px,5vw,64px)}
-  #detail h2{font-size:clamp(34px,4vw,48px)}
-  .muted{color:var(--ink2);margin:0}
-  .dash{display:block;width:28px;height:1px;background:var(--ink2)}
-  .arrow-link{align-self:flex-start;min-height:48px;padding:0 2px;border:none;border-bottom:1px solid var(--violet);background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:14px}
-  .pager{display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .pager button{width:48px;height:44px;border:none;background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
-  .hint{margin:0;font:400 13px 'Jost',sans-serif;letter-spacing:.08em;color:var(--ink2)}
-  .back-btn{align-self:flex-end;min-height:44px;padding:0;border:none;background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:12px}
-  .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-  .tabs{display:flex;gap:28px}
-  .tabs button{min-height:44px;padding:0 2px;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--ink2);cursor:pointer}
-  .tabs button[aria-pressed="true"]{border-bottom-color:var(--ink);color:var(--ink)}
-  .photo{width:min(100%,260px);background:#A3868A;border:1px solid rgba(46,42,46,.3);overflow:hidden}
-  .photo img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain}
-  .desc{margin:0;font:400 16px/1.5 'Jost',sans-serif}
-  dl{margin:0;display:grid;grid-template-columns:110px 1fr;gap:10px 16px}
-  dt{color:var(--ink2)} dd{margin:0}
-  .sizes{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-  .sizes button{min-width:48px;min-height:44px;padding:0 10px;border:1px solid rgba(46,42,46,.55);background:transparent;color:var(--ink);font:500 13px 'Jost',sans-serif;letter-spacing:.1em;cursor:pointer}
-  .sizes button[aria-pressed="true"]{border-color:var(--violet);background:var(--violet);color:var(--turtledove);font-weight:600}
-  .add{min-height:54px;border:none;background:var(--violet);color:var(--turtledove);font:600 13px 'Jost',sans-serif;letter-spacing:.22em;text-transform:uppercase;cursor:pointer}
-  .foot{flex:1 1 100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;color:var(--ink2);border-top:1px solid rgba(46,42,46,.3);padding-top:18px}
-
-  #oso{background:var(--eggplant);color:var(--turtledove)}
-  #oso .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:32px 56px}
-  .oso-text{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:22px}
-  .oso-text h2{margin:0;font-size:clamp(44px,6vw,84px);line-height:1}
-  .oso-text p{margin:0;max-width:40ch;font:400 18px/1.55 'Jost',sans-serif}
-  #oso .dash{background:var(--turtledove)}
-  .bears{flex:2 1 420px;min-width:0;display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
-  .bears img{flex:1 1 200px;min-width:0;max-width:40vh;display:block;aspect-ratio:1/1;object-fit:cover}
-  .oso-foot{position:absolute;left:24px;right:24px;bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 32px;border-top:1px solid rgba(222,215,200,.3);padding-top:18px}
-
-  @media (prefers-reduced-motion:reduce){.px{transform:none!important}.panel{animation:none}.shirt{transition:none}}
+/* ===== Diseño A (Bruma) + animaciones D (relieve 3D) ===== */
+.b-primary{border-radius:999px !important;background:linear-gradient(135deg,#7a4a5e,#643A4C 55%,#613F4C) !important;position:relative;overflow:hidden;isolation:isolate;box-shadow:0 6px 0 #3a1f2b,0 14px 26px rgba(97,63,76,.3),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .15s ease,box-shadow .3s ease,letter-spacing .8s ease}
+.b-primary::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:radial-gradient(closest-side,rgba(222,215,200,.55),rgba(222,215,200,0));transform:scale(0);transition:transform 1s cubic-bezier(.25,.1,.25,1);z-index:-1}
+.b-primary:hover{transform:translateY(-2px);letter-spacing:.3em !important;box-shadow:0 8px 0 #3a1f2b,0 0 0 6px rgba(222,215,200,.28),0 20px 34px rgba(97,63,76,.38),inset 0 1px 0 rgba(255,255,255,.28)}
+.b-primary:hover::after{transform:scale(40)}
+.b-primary:active{transform:translateY(6px);box-shadow:0 0 0 #3a1f2b,0 4px 10px rgba(97,63,76,.3),inset 0 2px 6px rgba(0,0,0,.3)}
+.b-cta{border:1px solid rgba(46,42,46,.45) !important;border-radius:999px !important;padding:0 22px !important;box-shadow:0 4px 0 rgba(46,42,46,.28);transform:perspective(600px) rotateX(0deg);transition:transform .35s cubic-bezier(.25,.1,.25,1),background .8s ease,backdrop-filter .8s ease,box-shadow .35s ease}
+.b-cta:hover{background:rgba(222,215,200,.38) !important;backdrop-filter:blur(8px);transform:perspective(600px) rotateX(14deg) translateY(-2px);box-shadow:0 6px 0 rgba(46,42,46,.28),0 0 30px rgba(222,215,200,.45)}
+.b-cta:active{transform:perspective(600px) translateY(4px);box-shadow:0 0 0 rgba(46,42,46,.28)}
+.b-cta svg{transition:transform .8s ease}
+.b-cta:hover svg{transform:translate(3px,-3px)}
+.b-size{border-radius:50% !important;min-width:48px !important;width:48px;padding:0 !important;box-shadow:0 4px 0 rgba(46,42,46,.3);transition:transform .12s ease,box-shadow .12s ease,background .6s ease}
+.b-size:hover{transform:translateY(-2px);box-shadow:0 6px 0 rgba(46,42,46,.3),0 0 18px rgba(222,215,200,.6)}
+.b-size:active,.b-size[aria-pressed="true"]{transform:translateY(4px);box-shadow:0 0 0 rgba(46,42,46,.3),inset 0 3px 6px rgba(0,0,0,.3)}
+.b-arrow{border-radius:50% !important;width:48px !important;height:48px !important;background:rgba(222,215,200,.22) !important;backdrop-filter:blur(6px);box-shadow:0 4px 0 rgba(46,42,46,.25);transition:transform .12s ease,box-shadow .3s ease,background .6s ease}
+.b-arrow:hover{background:rgba(222,215,200,.5) !important;transform:translateY(-2px) rotate(-6deg);box-shadow:0 6px 0 rgba(46,42,46,.25),0 0 24px rgba(222,215,200,.5)}
+.b-arrow:active{transform:translateY(4px);box-shadow:0 0 0 rgba(46,42,46,.25),inset 0 3px 6px rgba(46,42,46,.3)}
+.b-arrow svg{transition:transform .6s ease}
+.b-prev:hover svg{transform:translateX(-4px)}.b-next:hover svg{transform:translateX(4px)}
+.b-tab{transition:transform .3s ease,text-shadow .6s ease}
+.b-tab[aria-pressed="true"]{transform:translateY(-3px)}
+.b-nav,.b-back{transition:transform .3s ease,text-shadow .6s ease}
+.b-nav:hover,.b-back:hover{transform:translateY(-2px);text-shadow:0 0 14px rgba(71,70,75,.35),1px 1px 0 rgba(71,70,75,.3),2px 2px 0 rgba(71,70,75,.18)}
+.b-shirt img{filter:drop-shadow(0 22px 18px rgba(46,42,46,.3)) drop-shadow(0 6px 6px rgba(46,42,46,.2));-webkit-filter:drop-shadow(0 22px 18px rgba(46,42,46,.3)) drop-shadow(0 6px 6px rgba(46,42,46,.2));transition:filter 1s ease,-webkit-filter 1s ease}
+.b-shirt.is-back img{filter:blur(2px) saturate(.75) drop-shadow(0 22px 18px rgba(46,42,46,.3));-webkit-filter:blur(2px) saturate(.75) drop-shadow(0 22px 18px rgba(46,42,46,.3))}
+.b-shirt.is-back svg{filter:blur(2px);-webkit-filter:blur(2px)}
+.b-shirt{transition:left .8s cubic-bezier(.2,.7,.2,1),top .8s cubic-bezier(.2,.7,.2,1),width .8s cubic-bezier(.2,.7,.2,1),opacity .5s ease,filter 1s ease,transform .7s cubic-bezier(.2,.8,.25,1),rotate .7s cubic-bezier(.2,.8,.25,1),scale .7s ease !important}
+.b-shirt:hover{rotate:y -24deg;scale:1.04}
+.b-shirt:hover img{filter:drop-shadow(-18px 30px 22px rgba(46,42,46,.38)) drop-shadow(0 6px 6px rgba(46,42,46,.22));-webkit-filter:drop-shadow(-18px 30px 22px rgba(46,42,46,.38)) drop-shadow(0 6px 6px rgba(46,42,46,.22))}
+.b-shirt.is-back:hover img{filter:blur(2px) saturate(.75) drop-shadow(-18px 30px 22px rgba(46,42,46,.38));-webkit-filter:blur(2px) saturate(.75) drop-shadow(-18px 30px 22px rgba(46,42,46,.38))}
+#oso img{border-radius:18px;box-shadow:0 24px 40px rgba(20,10,15,.4),0 6px 10px rgba(20,10,15,.25);transition:rotate .7s cubic-bezier(.2,.8,.25,1),scale .7s ease,box-shadow .7s ease}
+#oso img:hover{rotate:y 12deg;scale:1.03;box-shadow:-18px 30px 50px rgba(20,10,15,.5)}
+@keyframes fogFlip{from{opacity:0;filter:blur(14px);transform:perspective(1200px) rotateY(-30deg) translateZ(-100px)}to{opacity:1;filter:none;transform:perspective(1200px)}}
+.bru-in{animation:fogFlip 1.1s cubic-bezier(.2,.8,.25,1) both !important;transform-origin:left center}
+section[aria-label="Tu bolsa"]{animation:fogFlip .7s cubic-bezier(.2,.8,.25,1) both;transform-origin:top right;border-radius:18px;backdrop-filter:blur(10px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}}
 </style>
 </head>
 <body>
-
-<div class="bar">
-  <header>
-    <button class="logo-btn" data-go="0" aria-label="brumaaa, ir al inicio"><img src="img/logo.png" alt=""></button>
-    <nav aria-label="Principal">
-      <button class="label" data-go="0" data-nav="0">Inicio</button>
-      <button class="label" data-go="1" data-nav="1">Playeras</button>
-      <button class="label" data-go="2" data-nav="2">El oso</button>
-      <button class="label" id="cartToggle" aria-expanded="false">Bolsa (<span id="cartCount">0</span>)</button>
-    </nav>
-    <section class="cart" id="cart" aria-label="Tu bolsa">
-      <div class="cart-head">
-        <h2 class="serif">Tu bolsa</h2>
-        <button class="icon-btn" id="cartClose" aria-label="Cerrar bolsa">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
-        </button>
-      </div>
-      <p id="cartEmpty">Todavía no hay nada aquí. Abre los detalles de una playera, elige talla y agrégala.</p>
-      <div id="cartItems"></div>
-      <div id="cartFull" hidden style="display:flex;flex-direction:column;gap:12px">
-        <div class="total"><span>Total</span><span id="cartTotal">$0</span></div>
-        <button class="solid-btn label" id="checkout">Pagar (demo)</button>
-        <p id="checkoutMsg" role="status" hidden style="font-size:14px;color:#4D4D50">Esta es una página de prueba: el pago todavía no está conectado.</p>
-      </div>
-    </section>
-  </header>
+<div style="background: #AF9294; color: #2E2A2E; font-family: 'Jost', sans-serif; overflow-x: clip">
+<div style="position: fixed; top: 0; left: 0; right: 0; z-index: 40; background: #DED7C8; border-bottom: 1px solid rgba(71,70,75,0.18)">
+<header style="position: relative; max-width: 1360px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px">
+<button type="button" class="b-logo" data-go="0" aria-label="brumaaa, ir al inicio" style="min-height: 44px; padding: 0; border: none; background: transparent; cursor: pointer; display: flex; align-items: center"><img src="img/logo.png" alt="" style="display: block; height: 30px; width: auto"></button>
+<nav aria-label="Principal" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px">
+<button type="button" class="b-nav nav-sec" data-go="0" style="min-height: 44px; padding: 0; border: none; border-bottom: 1px solid #47464B; background: transparent; color: #47464B; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer; box-sizing: border-box">La marca</button>
+<button type="button" class="b-nav nav-sec" data-go="1" style="min-height: 44px; padding: 0; border: none; border-bottom: 1px solid transparent; background: transparent; color: #47464B; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer; box-sizing: border-box">Playeras</button>
+<button type="button" class="b-nav nav-sec" data-go="2" style="min-height: 44px; padding: 0; border: none; border-bottom: 1px solid transparent; background: transparent; color: #47464B; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer; box-sizing: border-box">El oso</button>
+<button type="button" class="b-nav" id="cartBtn" aria-expanded="false" style="min-height: 44px; padding: 0; border: none; background: transparent; color: #47464B; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer">Bolsa (<span id="cartCount">0</span>)</button>
+</nav>
+<section id="cart" aria-label="Tu bolsa" hidden style="position: absolute; top: 100%; right: 24px; width: min(380px, calc(100% - 48px)); box-sizing: border-box; background: #DED7C8; color: #363638; padding: 24px; flex-direction: column; gap: 16px; box-shadow: 0 24px 60px rgba(46,42,46,0.3)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<h2 style="margin: 0; font: 400 28px 'Federo', serif; color: #643A4C">Tu bolsa</h2>
+<button type="button" class="b-icon" id="cartClose" aria-label="Cerrar bolsa" style="width: 44px; height: 44px; border: none; background: transparent; color: #643A4C; cursor: pointer; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+</button>
+</div>
+<p id="cartEmpty" style="margin: 0; font: 400 16px/1.5 'Jost', sans-serif; color: #363638">Todavía no hay nada aquí. Abre los detalles de una playera, elige talla y agrégala.</p>
+<div id="cartItems"></div>
+<div id="cartFull" hidden style="flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; font: 500 16px 'Jost', sans-serif; color: #363638; border-top: 1px solid rgba(100,58,76,0.25); padding-top: 14px"><span>Total</span><span id="cartTotal">$0</span></div>
+<button type="button" class="b-primary" id="checkout" style="min-height: 52px; border: none; background: #643A4C; color: #DED7C8; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer">Pagar (demo)</button>
+<p id="checkoutMsg" role="status" hidden style="margin: 0; font: 400 14px/1.5 'Jost', sans-serif; color: #4D4D50">Esta es una página de prueba: el pago todavía no está conectado.</p>
+</div>
+</section>
+</header>
 </div>
 
-<!-- LA MARCA -->
-<div class="sec" id="marca" data-sec="0">
-  <section class="wrap" aria-label="La marca">
-    <h1 class="px" data-k="0.2" data-t="0"><img src="img/logo.png" alt="brumaaa"></h1>
-    <p class="about px" data-k="0.44" data-t="0">brumaaa nace de la idea de que el verdadero valor va más allá de lo que vemos a primera vista. Inspirada en aquello que se descubre poco a poco, apuesta por un diseño minimalista que deja espacio para apreciar la calidad, los detalles y el carácter de cada pieza.</p>
-  </section>
+<div id="marca" class="sec0" data-sec="0" style="position: relative; min-height: 100vh; scroll-snap-align: start; box-sizing: border-box; padding: 112px 0 80px; display: flex; align-items: center; overflow: hidden; background: #DED7C8">
+<section aria-label="La marca" style="width: 100%; max-width: 1360px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 28px; text-align: center">
+<h1 class="px t0" data-k="0.2" data-t="0" style="--k: 0.2; margin: 0; width: min(88vw, 900px)"><img src="img/logo.png" alt="brumaaa" style="display: block; width: 100%; height: auto"></h1>
+<p class="px t0" data-k="0.36" data-t="0" style="--k: 0.36; margin: 0; max-width: 22ch; font: 400 clamp(32px, 4.6vw, 64px)/1.15 'Federo', serif; color: #613F4C">“crecer nunca será una razón para dejar de hacer las cosas bien.”</p>
+</section>
 </div>
 
-<!-- PLAYERAS -->
-<div class="sec" id="coleccion" data-sec="1">
-  <section class="wrap" aria-label="Playeras">
-    <div class="rail">
-      <svg class="line" aria-hidden="true" viewBox="0 0 100 80" preserveAspectRatio="none"><line x1="-6" y1="5.4" x2="106" y2="35.9" stroke="#1F1F21" stroke-width="5" vector-effect="non-scaling-stroke" stroke-linecap="round"/><line x1="-6" y1="5.1" x2="106" y2="35.6" stroke="#8C7A72" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
-      <div class="counter" aria-hidden="true"><span class="js-num">01</span><i></i><span>03</span></div>
-      <button class="shirt" data-i="0" aria-label="Traer al frente: Origen"><svg aria-hidden="true" viewBox="0 0 24 30" fill="none" stroke="#1F1F21" stroke-width="1.7" stroke-linecap="round"><path d="M12 30V15c0-2 3.5-2.5 3.5-6.5a3.5 3.5 0 0 0-7 0c0 .9.3 1.6.8 2.1"/></svg><img src="img/origen.png" alt="Origen, de frente"></button>
-      <button class="shirt" data-i="1" aria-label="Traer al frente: Trazo Latente"><svg aria-hidden="true" viewBox="0 0 24 30" fill="none" stroke="#1F1F21" stroke-width="1.7" stroke-linecap="round"><path d="M12 30V15c0-2 3.5-2.5 3.5-6.5a3.5 3.5 0 0 0-7 0c0 .9.3 1.6.8 2.1"/></svg><img src="img/trazo-latente.png" alt="Trazo Latente, de frente"></button>
-      <button class="shirt" data-i="2" aria-label="Traer al frente: 18:01"><svg aria-hidden="true" viewBox="0 0 24 30" fill="none" stroke="#1F1F21" stroke-width="1.7" stroke-linecap="round"><path d="M12 30V15c0-2 3.5-2.5 3.5-6.5a3.5 3.5 0 0 0-7 0c0 .9.3 1.6.8 2.1"/></svg><img src="img/1801.png" alt="18:01, de frente"></button>
-    </div>
+<div id="coleccion" class="sec1" data-sec="1" style="position: relative; min-height: 100vh; scroll-snap-align: start; box-sizing: border-box; padding: 112px 0 80px; display: flex; align-items: flex-start; overflow: hidden; background: #AF9294">
+<section aria-label="Playeras" style="width: 100%; max-width: 1360px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 24px 56px">
 
-    <div class="panel" id="browse">
-      <p class="label muted"><span class="js-num">01</span> / 03</p>
-      <h2 class="serif js-name">ORIGEN</h2>
-      <span class="dash" aria-hidden="true"></span>
-      <button class="arrow-link label" id="openDetail">Ver detalles
-        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10L10 2M4 2h6v6"/></svg>
-      </button>
-      <div class="pager" style="margin-top:12px">
-        <button class="js-prev" aria-label="Playera anterior"><svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M25 6H1M6 1L1 6l5 5"/></svg></button>
-        <span class="label muted"><span class="js-num">01</span> / 03</span>
-        <button class="js-next" aria-label="Playera siguiente"><svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h24M20 1l5 5-5 5"/></svg></button>
-      </div>
-    </div>
-
-    <div class="panel" id="detail" hidden>
-      <button class="back-btn label" id="closeDetail">Volver a la colección
-        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
-      </button>
-      <div class="row">
-        <h2 class="serif js-name">ORIGEN</h2>
-        <span class="label muted" style="white-space:nowrap"><span class="js-num">01</span> / 03</span>
-      </div>
-      <div class="tabs" role="group" aria-label="Vista">
-        <button class="label" data-side="front" aria-pressed="false">01 / Frente</button>
-        <button class="label" data-side="back" aria-pressed="true">02 / Espalda</button>
-      </div>
-      <div class="photo"><img id="detailImg" src="img/origen-espalda.jpg" alt=""></div>
-      <p class="desc" id="desc"></p>
-      <dl class="label">
-        <dt>Material</dt><dd>100% Algodón Peinado</dd>
-        <dt>Color</dt><dd id="color"></dd>
-        <dt>Tallas</dt><dd>S / M / L / XL</dd>
-        <dt>Precio</dt><dd>$649</dd>
-      </dl>
-      <div class="sizes" role="group" aria-label="Talla">
-        <span class="label muted" style="margin-right:8px">Talla</span>
-        <button aria-pressed="false">S</button><button aria-pressed="true">M</button><button aria-pressed="false">L</button><button aria-pressed="false">XL</button>
-      </div>
-      <button class="add" id="add">Agregar a la bolsa · $649</button>
-      <div class="pager">
-        <button class="js-prev" aria-label="Playera anterior"><svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M25 6H1M6 1L1 6l5 5"/></svg></button>
-        <span class="label muted"><span class="js-num">01</span> / 03</span>
-        <button class="js-next" aria-label="Playera siguiente"><svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h24M20 1l5 5-5 5"/></svg></button>
-      </div>
-    </div>
-
-    <div class="foot label"><span>brumaaa · Colección 18:01</span></div>
-  </section>
+<div style="flex: 999 1 520px; min-width: 0; max-width: 820px; position: relative; aspect-ratio: 5 / 4">
+<svg aria-hidden="true" viewBox="0 0 100 80" preserveAspectRatio="none" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; display: block"><line x1="-6" y1="5.4" x2="106" y2="35.9" stroke="#1F1F21" stroke-width="5" vector-effect="non-scaling-stroke" stroke-linecap="round"></line><line x1="-6" y1="5.1" x2="106" y2="35.6" stroke="#8C7A72" stroke-width="1" vector-effect="non-scaling-stroke"></line></svg>
+<div aria-hidden="true" style="position: absolute; left: 0; top: 46%; display: flex; flex-direction: column; align-items: center; gap: 10px; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.12em; color: #352B30">
+<span class="curNum">01</span>
+<span style="display: block; width: 1px; height: 44px; background: #DED7C8"></span>
+<span>03</span>
+</div>
+<button type="button" class="b-shirt" id="shirt-p1" aria-label="Traer al frente: Origen" style="position: absolute; padding: 0; margin: 0; border: none; background: transparent; cursor: pointer; transform-origin: 50% -9.67%">
+<svg aria-hidden="true" viewBox="0 0 24 30" fill="none" stroke="#1F1F21" stroke-width="1.7" stroke-linecap="round" style="position: absolute; left: 43%; width: 14%; bottom: 96.5%; display: block; overflow: visible"><path d="M12 30V15c0-2 3.5-2.5 3.5-6.5a3.5 3.5 0 0 0-7 0c0 0.9 0.3 1.6 0.8 2.1"></path></svg>
+<img src="img/origen-gancho.png" alt="Origen, de frente" style="display: block; width: 100%; height: auto">
+</button>
+<button type="button" class="b-shirt" id="shirt-p2" aria-label="Traer al frente: Trazo Latente" style="position: absolute; padding: 0; margin: 0; border: none; background: transparent; cursor: pointer; transform-origin: 50% -9.67%">
+<svg aria-hidden="true" viewBox="0 0 24 30" fill="none" stroke="#1F1F21" stroke-width="1.7" stroke-linecap="round" style="position: absolute; left: 43%; width: 14%; bottom: 96.5%; display: block; overflow: visible"><path d="M12 30V15c0-2 3.5-2.5 3.5-6.5a3.5 3.5 0 0 0-7 0c0 0.9 0.3 1.6 0.8 2.1"></path></svg>
+<img src="img/trazo-latente-gancho.png" alt="Trazo Latente, de frente" style="display: block; width: 100%; height: auto">
+</button>
+<button type="button" class="b-shirt" id="shirt-p3" aria-label="Traer al frente: 18:01" style="position: absolute; padding: 0; margin: 0; border: none; background: transparent; cursor: pointer; transform-origin: 50% -9.67%">
+<svg aria-hidden="true" viewBox="0 0 24 30" fill="none" stroke="#1F1F21" stroke-width="1.7" stroke-linecap="round" style="position: absolute; left: 43%; width: 14%; bottom: 96.5%; display: block; overflow: visible"><path d="M12 30V15c0-2 3.5-2.5 3.5-6.5a3.5 3.5 0 0 0-7 0c0 0.9 0.3 1.6 0.8 2.1"></path></svg>
+<img src="img/1801-gancho.png" alt="18:01, de frente" style="display: block; width: 100%; height: auto">
+</button>
 </div>
 
-<!-- OSO -->
-<div class="sec" id="oso" data-sec="2">
-  <section class="wrap" aria-label="El oso">
-    <div class="oso-text px" data-k="0.12" data-t="2">
-      <h2 class="serif">El oso</h2>
-      <span class="dash" aria-hidden="true"></span>
-      <p>El oso es un elemento del universo brumaaa que representa la confianza, la autenticidad y la nobleza de ser uno mismo.</p>
-      <p>El oso fue creado en colaboración con Rulo Valfra | Aki Toy.</p>
-    </div>
-    <div class="bears">
-      <img class="px" data-k="0.28" data-t="2" src="img/oso-sentado.jpg" alt="El oso rosa de brumaaa, sentado junto a su plato">
-      <img class="px" data-k="0.42" data-t="2" src="img/oso-de-pie.jpg" alt="El oso rosa de brumaaa, de pie y de frente">
-    </div>
-  </section>
-  <div class="oso-foot label"><span>Página de prueba · 2026</span><span>[INSTAGRAM DE LA MARCA] · [CORREO DE CONTACTO]</span></div>
+<div id="browse" class="bru-in bru-d2" style="flex: 1 1 300px; min-width: 0; max-width: 440px; display: flex; flex-direction: column; gap: 22px">
+<p style="margin: 0; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: #352B30"><span class="curNum">01</span> / 03</p>
+<h1 class="curName" style="margin: 0; font: 400 clamp(40px, 5vw, 64px)/1.02 'Federo', serif; color: #2E2A2E">ORIGEN</h1>
+<span aria-hidden="true" style="display: block; width: 28px; height: 1px; background: #DED7C8"></span>
+<button type="button" class="b-cta" id="openDetail" style="align-self: flex-start; min-height: 48px; padding: 0 2px; border: none; border-bottom: 1px solid #643A4C; background: transparent; color: #2E2A2E; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; gap: 14px">Ver detalles
+<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10L10 2M4 2h6v6"></path></svg>
+</button>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px">
+<button type="button" class="b-arrow b-prev" aria-label="Playera anterior" style="width: 48px; height: 44px; border: none; background: transparent; color: #2E2A2E; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0"><svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M25 6H1M6 1L1 6l5 5"></path></svg></button>
+<span style="font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: #352B30"><span class="curNum">01</span> / 03</span>
+<button type="button" class="b-arrow b-next" aria-label="Playera siguiente" style="width: 48px; height: 44px; border: none; background: transparent; color: #2E2A2E; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0"><svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h24M20 1l5 5-5 5"></path></svg></button>
+</div>
+</div>
+
+<div id="detail" hidden style="flex: 1 1 300px; min-width: 0; max-width: 440px; flex-direction: column; gap: 18px">
+<button type="button" class="b-back" id="closeDetail" style="align-self: flex-end; min-height: 44px; padding: 0; border: none; background: transparent; color: #2E2A2E; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; gap: 12px">Volver a la colección
+<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+</button>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<h1 class="curName" style="margin: 0; font: 400 clamp(34px, 4vw, 48px)/1.05 'Federo', serif; color: #2E2A2E">ORIGEN</h1>
+<span style="font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: #352B30; white-space: nowrap"><span class="curNum">01</span> / 03</span>
+</div>
+<div role="group" aria-label="Vista" style="display: flex; gap: 28px">
+<button type="button" class="b-tab" data-side="front" aria-pressed="false" style="min-height: 44px; padding: 0 2px; border: none; border-bottom: 2px solid transparent; background: transparent; color: #352B30; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer">01 / Frente</button>
+<button type="button" class="b-tab" data-side="back" aria-pressed="true" style="min-height: 44px; padding: 0 2px; border: none; border-bottom: 2px solid #2E2A2E; background: transparent; color: #2E2A2E; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer">02 / Espalda</button>
+</div>
+<div style="width: min(100%, 260px); background: #A3868A; border: 1px solid rgba(46,42,46,0.3); overflow: hidden">
+<img id="detailImg" src="img/origen-espalda.jpg" alt="Origen, vista de espalda" style="display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain">
+</div>
+<p id="curDesc" style="margin: 0; font: 400 16px/1.5 'Jost', sans-serif; color: #2E2A2E">Bordado de oso y frase en serigrafía.</p>
+<dl style="margin: 0; display: grid; grid-template-columns: 110px 1fr; gap: 10px 16px; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase">
+<dt style="color: #352B30">Material</dt><dd style="margin: 0; color: #2E2A2E">100% Algodón Peinado</dd>
+<dt style="color: #352B30">Color</dt><dd id="curColor" style="margin: 0; color: #2E2A2E">Beige Hueso</dd>
+<dt style="color: #352B30">Tallas</dt><dd style="margin: 0; color: #2E2A2E">S / M / L / XL</dd>
+<dt style="color: #352B30">Precio</dt><dd style="margin: 0; color: #2E2A2E">$649</dd>
+</dl>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px" role="group" aria-label="Talla">
+<span style="font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: #352B30; margin-right: 8px">Talla</span>
+<button type="button" class="b-size" data-size="S">S</button>
+<button type="button" class="b-size" data-size="M">M</button>
+<button type="button" class="b-size" data-size="L">L</button>
+<button type="button" class="b-size" data-size="XL">XL</button>
+</div>
+<button type="button" class="b-primary" id="add" style="min-height: 54px; border: none; background: #643A4C; color: #DED7C8; font: 600 13px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer">Agregar a la bolsa · $649</button>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<button type="button" class="b-arrow b-prev" aria-label="Playera anterior" style="width: 48px; height: 44px; border: none; background: transparent; color: #2E2A2E; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0"><svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M25 6H1M6 1L1 6l5 5"></path></svg></button>
+<span style="font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: #352B30"><span class="curNum">01</span> / 03</span>
+<button type="button" class="b-arrow b-next" aria-label="Playera siguiente" style="width: 48px; height: 44px; border: none; background: transparent; color: #2E2A2E; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0"><svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h24M20 1l5 5-5 5"></path></svg></button>
+</div>
+</div>
+
+<div style="flex: 1 1 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: #352B30; border-top: 1px solid rgba(46,42,46,0.3); padding-top: 18px">
+<span>brumaaa · Colección 18:01</span>
+</div>
+</section>
+</div>
+
+<div id="oso" class="sec2" data-sec="2" style="position: relative; min-height: 100vh; scroll-snap-align: start; box-sizing: border-box; padding: 112px 0 80px; display: flex; align-items: center; overflow: hidden; background: #613F4C">
+<section aria-label="El oso" style="width: 100%; color: #DED7C8">
+<div style="max-width: 1360px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 32px 56px">
+<div class="px t2" data-k="0.12" data-t="2" style="--k: 0.12; flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<h2 style="margin: 0; font: 400 clamp(44px, 6vw, 84px)/1 'Federo', serif; color: #DED7C8">El oso</h2>
+<span aria-hidden="true" style="display: block; width: 28px; height: 1px; background: #DED7C8"></span>
+<p style="margin: 0; max-width: 40ch; font: 400 18px/1.55 'Jost', sans-serif; color: #DED7C8">El oso es un elemento del universo brumaaa que representa la confianza, la autenticidad y la nobleza de ser uno mismo.</p>
+<p style="margin: 0; max-width: 40ch; font: 400 18px/1.55 'Jost', sans-serif; color: #DED7C8">El oso fue creado en colaboración con Rulo Valfra | Aki Toy.</p>
+</div>
+<div style="flex: 2 1 420px; min-width: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px">
+<img src="img/oso-sentado.jpg" alt="El oso rosa de brumaaa, sentado junto a su plato" class="px t2" data-k="0.28" data-t="2" style="--k: 0.28; flex: 1 1 200px; min-width: 0; max-width: 40vh; display: block; aspect-ratio: 1 / 1; object-fit: cover">
+<img src="img/oso-de-pie.jpg" alt="El oso rosa de brumaaa, de pie y de frente" class="px t2" data-k="0.42" data-t="2" style="--k: 0.42; flex: 1 1 200px; min-width: 0; max-width: 40vh; display: block; aspect-ratio: 1 / 1; object-fit: cover">
+</div>
+</div>
+</section>
+<div style="position: absolute; left: 24px; right: 24px; bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: #DED7C8; border-top: 1px solid rgba(222,215,200,0.3); padding-top: 18px">
+<span>Página de prueba · 2026</span>
+<span>[INSTAGRAM DE LA MARCA] · [CORREO DE CONTACTO]</span>
+</div>
+</div>
 </div>
 
 <script>
 (function () {
+  'use strict';
+  try { history.scrollRestoration = 'manual'; } catch (e) {}
+
   var PRICE = 649;
   var info = [
-    { num: '01', name: 'ORIGEN', color: 'Beige Hueso', desc: 'Bordado de oso y frase en serigrafía.', img: 'origen' },
-    { num: '02', name: 'TRAZO LATENTE', color: 'Negro Dye', desc: 'Bordado de oso y frase en serigrafía.', img: 'trazo-latente' },
-    { num: '03', name: '18:01', color: 'Beige Hueso', desc: 'Oso y 18:01 en serigrafía.', img: '1801' }
+    { key: 'p1', num: '01', name: 'ORIGEN', color: 'Beige Hueso', desc: 'Bordado de oso y frase en serigrafía.', img: 'origen', alt: 'Origen' },
+    { key: 'p2', num: '02', name: 'TRAZO LATENTE', color: 'Negro Dye', desc: 'Bordado de oso y frase en serigrafía.', img: 'trazo-latente', alt: 'Trazo Latente' },
+    { key: 'p3', num: '03', name: '18:01', color: 'Beige Hueso', desc: 'Oso y 18:01 en serigrafía.', img: '1801', alt: '18:01' }
   ];
   var slots = [
     { left: '3%', top: '22.94%', w: '46%', z: 3 },
     { left: '36%', top: '31.60%', w: '37%', z: 2 },
     { left: '62%', top: '38.46%', w: '30%', z: 1 }
   ];
-  var st = { active: 0, detail: false, side: 'back', size: 'M', cart: [], hover: null };
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var shirts = $$('.shirt');
+  var st = { cur: 0, hoverKey: null, active: 0, detail: false, side: 'back', size: 'M', cart: [], cartOpen: false, checkoutMsg: false };
 
-  function render() {
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var reduce = false, nativeScroll = false;
+  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  try { nativeScroll = !!(window.CSS && CSS.supports('animation-timeline: view()')); } catch (e) {}
+
+  function replay(el) { el.classList.remove('bru-in'); void el.offsetWidth; el.classList.add('bru-in'); }
+
+  function set(patch) {
+    var wasDetail = st.detail;
+    for (var k in patch) st[k] = patch[k];
+    render(wasDetail !== st.detail);
+  }
+
+  function go(i) { set({ active: (i + 3) % 3, side: 'back', hoverKey: null }); }
+
+  function render(panelChanged) {
     var cur = info[st.active];
-    shirts.forEach(function (el, i) {
-      var slot = (i - st.active + 3) % 3, s = slots[slot];
+
+    info.forEach(function (it, i) {
+      var el = document.getElementById('shirt-' + it.key);
+      var slot = (i - st.active + 3) % 3;
+      var s = slots[slot];
       var hidden = st.detail && slot !== 0;
+      var swing = st.hoverKey === it.key && !st.detail ? -24 : 0;
       el.style.left = s.left; el.style.top = s.top; el.style.width = s.w; el.style.zIndex = s.z;
       el.style.opacity = hidden ? 0 : 1;
       el.style.pointerEvents = hidden ? 'none' : 'auto';
-      el.style.transform = 'rotate(' + (st.hover === i && !st.detail ? -24 : 0) + 'deg)';
+      el.style.transform = 'rotate(' + swing + 'deg)';
+      el.classList.toggle('is-back', slot !== 0);
+      el.tabIndex = hidden ? -1 : 0;
     });
-    $$('.js-num').forEach(function (e) { e.textContent = cur.num; });
-    $$('.js-name').forEach(function (e) { e.textContent = cur.name; });
-    $('#browse').hidden = st.detail;
-    $('#detail').hidden = !st.detail;
-    $('#desc').textContent = cur.desc;
-    $('#color').textContent = cur.color;
-    var img = $('#detailImg');
-    img.src = 'img/' + cur.img + (st.side === 'front' ? '-frente' : '-espalda') + '.jpg';
-    img.alt = cur.name + ', vista de ' + (st.side === 'front' ? 'frente' : 'espalda');
-    $$('.tabs button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.side === st.side); });
-    $$('.sizes button').forEach(function (b) { b.setAttribute('aria-pressed', b.textContent === st.size); });
-    renderCart();
-  }
 
-  function renderCart() {
+    $$('.curNum').forEach(function (e) { e.textContent = cur.num; });
+    $$('.curName').forEach(function (e) { e.textContent = cur.name; });
+    $('#curDesc').textContent = cur.desc;
+    $('#curColor').textContent = cur.color;
+
+    var browse = $('#browse'), detail = $('#detail');
+    browse.style.display = st.detail ? 'none' : 'flex';
+    detail.style.display = st.detail ? 'flex' : 'none';
+    if (panelChanged) replay(st.detail ? detail : browse);
+
+    var side = st.side === 'front' ? 'frente' : 'espalda';
+    var img = $('#detailImg');
+    img.src = 'img/' + cur.img + '-' + side + '.jpg';
+    img.alt = cur.alt + ', vista de ' + side;
+
+    $$('.b-tab').forEach(function (b) {
+      var on = b.getAttribute('data-side') === st.side;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.style.borderBottomColor = on ? '#2E2A2E' : 'transparent';
+      b.style.color = on ? '#2E2A2E' : '#352B30';
+    });
+
+    $$('.b-size').forEach(function (b) {
+      var on = b.getAttribute('data-size') === st.size;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.style.cssText = 'min-width: 48px; min-height: 44px; padding: 0 10px; cursor: pointer; letter-spacing: 0.1em; font: ' +
+        (on ? '600' : '500') + " 13px 'Jost', sans-serif; border: 1px solid " + (on ? '#643A4C' : 'rgba(46,42,46,0.55)') +
+        '; background: ' + (on ? '#643A4C' : 'transparent') + '; color: ' + (on ? '#DED7C8' : '#2E2A2E');
+    });
+
+    $$('.nav-sec').forEach(function (b) {
+      b.style.borderBottomColor = +b.getAttribute('data-go') === st.cur ? '#47464B' : 'transparent';
+    });
+
     var count = st.cart.reduce(function (n, c) { return n + c.qty; }, 0);
     $('#cartCount').textContent = count;
-    $('#cartEmpty').hidden = count > 0;
-    $('#cartFull').hidden = count === 0;
-    $('#cartFull').style.display = count === 0 ? 'none' : 'flex';
+    var cartEl = $('#cart');
+    cartEl.style.display = st.cartOpen ? 'flex' : 'none';
+    $('#cartBtn').setAttribute('aria-expanded', st.cartOpen ? 'true' : 'false');
+    $('#cartEmpty').style.display = count === 0 ? 'block' : 'none';
+    $('#cartFull').style.display = count > 0 ? 'flex' : 'none';
     $('#cartTotal').textContent = '$' + (count * PRICE).toLocaleString('es-MX');
-    var box = $('#cartItems'); box.innerHTML = '';
+    $('#checkoutMsg').style.display = st.checkoutMsg ? 'block' : 'none';
+
+    var list = $('#cartItems');
+    list.innerHTML = '';
     st.cart.forEach(function (c, i) {
-      var row = document.createElement('div'); row.className = 'cart-item';
-      row.innerHTML = '<div><b></b><small></small></div><button class="link-btn label">Quitar</button>';
-      row.querySelector('b').textContent = c.name;
-      row.querySelector('small').textContent = 'Talla ' + c.size + ' · ' + c.qty + ' pza';
-      row.querySelector('button').onclick = function () { st.cart.splice(i, 1); renderCart(); };
-      box.appendChild(row);
+      var row = document.createElement('div');
+      row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(100,58,76,0.25)';
+      row.innerHTML =
+        '<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">' +
+        "<span style=\"font: 600 16px 'Jost', sans-serif; color: #363638\"></span>" +
+        "<span style=\"font: 400 14px 'Jost', sans-serif; color: #4D4D50\"></span></div>" +
+        "<button type=\"button\" class=\"b-link\" style=\"min-height: 44px; padding: 0 4px; border: none; border-bottom: 1px solid #643A4C; background: transparent; color: #643A4C; font: 500 12px 'Jost', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer\">Quitar</button>";
+      var spans = row.querySelectorAll('span');
+      spans[0].textContent = c.name;
+      spans[1].textContent = 'Talla ' + c.size + ' · ' + c.qty + ' pza';
+      row.querySelector('button').addEventListener('click', function () {
+        set({ cart: st.cart.filter(function (_, j) { return j !== i; }) });
+      });
+      list.appendChild(row);
     });
   }
 
-  function go(i) { st.active = (i + 3) % 3; st.side = 'back'; st.hover = null; render(); }
-
-  shirts.forEach(function (el, i) {
+  // Eventos
+  info.forEach(function (it, i) {
+    var el = document.getElementById('shirt-' + it.key);
+    el.addEventListener('mouseenter', function () { set({ hoverKey: it.key }); });
+    el.addEventListener('mouseleave', function () { set({ hoverKey: null }); });
     el.addEventListener('click', function () {
       var slot = (i - st.active + 3) % 3;
-      if (slot === 0) { st.detail = !st.detail; st.side = 'back'; st.hover = null; render(); }
+      if (slot === 0) set({ detail: !st.detail, side: 'back', hoverKey: null });
       else go(i);
     });
-    el.addEventListener('mouseenter', function () { st.hover = i; render(); });
-    el.addEventListener('mouseleave', function () { st.hover = null; render(); });
   });
-  $$('.js-prev').forEach(function (b) { b.onclick = function () { go(st.active - 1); }; });
-  $$('.js-next').forEach(function (b) { b.onclick = function () { go(st.active + 1); }; });
-  $('#openDetail').onclick = function () { st.detail = true; st.side = 'back'; render(); };
-  $('#closeDetail').onclick = function () { st.detail = false; render(); };
-  $$('.tabs button').forEach(function (b) { b.onclick = function () { st.side = b.dataset.side; render(); }; });
-  $$('.sizes button').forEach(function (b) { b.onclick = function () { st.size = b.textContent; render(); }; });
-  $('#add').onclick = function () {
-    var name = info[st.active].name, size = st.size;
-    var found = st.cart.filter(function (c) { return c.name === name && c.size === size; })[0];
-    if (found) found.qty++; else st.cart.push({ name: name, size: size, qty: 1 });
-    $('#checkoutMsg').hidden = true;
-    setCart(true); renderCart();
-  };
+  $('#openDetail').addEventListener('click', function () { set({ detail: true, side: 'back' }); });
+  $('#closeDetail').addEventListener('click', function () { set({ detail: false }); });
+  $$('.b-prev').forEach(function (b) { b.addEventListener('click', function () { go(st.active - 1); }); });
+  $$('.b-next').forEach(function (b) { b.addEventListener('click', function () { go(st.active + 1); }); });
+  $$('.b-tab').forEach(function (b) { b.addEventListener('click', function () { set({ side: b.getAttribute('data-side') }); }); });
+  $$('.b-size').forEach(function (b) { b.addEventListener('click', function () { set({ size: b.getAttribute('data-size') }); }); });
+  $('#add').addEventListener('click', function () {
+    var cart = st.cart.slice(), name = info[st.active].name;
+    var j = -1;
+    cart.forEach(function (c, k) { if (c.name === name && c.size === st.size) j = k; });
+    if (j >= 0) cart[j] = { name: name, size: st.size, qty: cart[j].qty + 1 };
+    else cart.push({ name: name, size: st.size, qty: 1 });
+    set({ cart: cart, cartOpen: true, checkoutMsg: false });
+  });
+  $('#cartBtn').addEventListener('click', function () { set({ cartOpen: !st.cartOpen }); });
+  $('#cartClose').addEventListener('click', function () { set({ cartOpen: false }); });
+  $('#checkout').addEventListener('click', function () { set({ checkoutMsg: true }); });
 
-  function setCart(open) { $('#cart').classList.toggle('open', open); $('#cartToggle').setAttribute('aria-expanded', open); }
-  $('#cartToggle').onclick = function () { setCart(!$('#cart').classList.contains('open')); };
-  $('#cartClose').onclick = function () { setCart(false); };
-  $('#checkout').onclick = function () { $('#checkoutMsg').hidden = false; };
-
-  // Navegación y parallax
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var secs = $$('[data-sec]'), pxEls = $$('[data-k]'), raf = 0;
+  // Scroll: sección actual y parallax de respaldo
+  var tops = [0, 0, 0], raf = 0;
   function frame() {
     raf = 0;
-    var y = window.scrollY, vh = window.innerHeight, tops = secs.map(function (s) { return s.offsetTop; });
-    if (!reduce) pxEls.forEach(function (el) {
-      var k = parseFloat(el.dataset.k), d = (y - tops[+el.dataset.t]) / vh;
-      el.style.transform = 'translate3d(0,' + (-d * k * vh).toFixed(1) + 'px,0)';
-    });
-    var cur = 0; tops.forEach(function (t, i) { if (y + vh * 0.5 >= t) cur = i; });
-    $$('[data-nav]').forEach(function (b) { b.classList.toggle('on', +b.dataset.nav === cur); });
+    var y = window.scrollY || 0, vh = window.innerHeight || 1;
+    $$('[data-sec]').forEach(function (el) { tops[+el.getAttribute('data-sec')] = el.offsetTop; });
+    if (!nativeScroll && !reduce) {
+      $$('[data-k]').forEach(function (el) {
+        var k = parseFloat(el.getAttribute('data-k')) || 0, t = +el.getAttribute('data-t') || 0;
+        var d = (y - tops[t]) / vh;
+        el.style.transform = 'translate3d(0, ' + (-d * k * vh).toFixed(1) + 'px, 0)';
+      });
+    }
+    var cur = 0;
+    tops.forEach(function (top, i) { if (y + vh * 0.5 >= top) cur = i; });
+    if (cur !== st.cur) set({ cur: cur });
   }
   function onScroll() { if (!raf) raf = requestAnimationFrame(frame); }
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
+
   $$('[data-go]').forEach(function (b) {
     b.addEventListener('click', function () {
-      setCart(false);
-      window.scrollTo({ top: secs[+b.dataset.go].offsetTop, behavior: reduce ? 'auto' : 'smooth' });
+      var i = +b.getAttribute('data-go');
+      st.cartOpen = false;
+      var top = tops[i] || 0;
+      try { window.scrollTo({ top: top, behavior: reduce ? 'auto' : 'smooth' }); } catch (e) { window.scrollTo(0, top); }
+      render(false);
     });
   });
 
-  render(); frame();
+  render(false);
+  onScroll();
 })();
 </script>
 </body>
