@@ -54,6 +54,9 @@ html{scroll-behavior:smooth;scroll-snap-type:y mandatory}
 @media (hover:hover){.b-shirt:hover{rotate:y -24deg;scale:1.04}}
 @media (hover:hover){.b-shirt:hover img{filter:drop-shadow(-18px 30px 22px rgba(46,42,46,.38)) drop-shadow(0 6px 6px rgba(46,42,46,.22));-webkit-filter:drop-shadow(-18px 30px 22px rgba(46,42,46,.38)) drop-shadow(0 6px 6px rgba(46,42,46,.22))}}
 @media (hover:hover){.b-shirt.is-back:hover img{filter:blur(2px) saturate(.75) drop-shadow(-18px 30px 22px rgba(46,42,46,.38));-webkit-filter:blur(2px) saturate(.75) drop-shadow(-18px 30px 22px rgba(46,42,46,.38))}}
+/* Al pasar al frente, la playera se balancea en su gancho y se asienta */
+@keyframes hangerSwing{0%{rotate:5deg}30%{rotate:-3.2deg}55%{rotate:1.6deg}78%{rotate:-.6deg}100%{rotate:0deg}}
+.b-shirt.is-swinging{animation:hangerSwing 1.15s cubic-bezier(.3,.6,.4,1) .15s both}
 @keyframes imgSwap{from{opacity:.15;transform:scale(.985)}to{opacity:1;transform:none}}
 .img-swap{animation:imgSwap .45s cubic-bezier(.2,.7,.2,1) both}
 #oso img{border-radius:18px;box-shadow:0 24px 40px rgba(20,10,15,.4),0 6px 10px rgba(20,10,15,.25);transition:rotate .7s cubic-bezier(.2,.8,.25,1),scale .7s ease,box-shadow .7s ease}
@@ -253,7 +256,13 @@ html{scroll-snap-type:y proximity}
     render(wasDetail !== st.detail);
   }
 
-  function go(i) { set({ active: (i + 3) % 3, side: 'back', hoverKey: null }); }
+  function go(i) {
+    var next = (i + 3) % 3;
+    if (next === st.active) return;
+    set({ active: next, side: 'back', hoverKey: null });
+    var el = document.getElementById('shirt-' + info[next].key);
+    el.classList.remove('is-swinging'); void el.offsetWidth; el.classList.add('is-swinging');
+  }
 
   function render(panelChanged) {
     var cur = info[st.active];
@@ -354,6 +363,11 @@ html{scroll-snap-type:y proximity}
   $('#closeDetail').addEventListener('click', function () { set({ detail: false }); });
   $$('.b-prev').forEach(function (b) { b.addEventListener('click', function () { go(st.active - 1); }); });
   $$('.b-next').forEach(function (b) { b.addEventListener('click', function () { go(st.active + 1); }); });
+  info.forEach(function (it) {
+    document.getElementById('shirt-' + it.key).addEventListener('animationend', function (e) {
+      if (e.animationName === 'hangerSwing') e.currentTarget.classList.remove('is-swinging');
+    });
+  });
   $$('.b-tab').forEach(function (b) { b.addEventListener('click', function () { set({ side: b.getAttribute('data-side') }); }); });
   $$('.b-size').forEach(function (b) { b.addEventListener('click', function () { set({ size: b.getAttribute('data-size') }); }); });
   $('#add').addEventListener('click', function () {
