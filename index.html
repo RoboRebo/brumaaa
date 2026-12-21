@@ -354,7 +354,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 <div class="hang">
 <span class="drop" aria-hidden="true"></span>
 <svg class="hook" aria-hidden="true" viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 30V15c0-2 3.5-2.5 3.5-6.5a3.5 3.5 0 0 0-7 0c0 0.9 0.3 1.6 0.8 2.1"></path></svg>
-<div class="frame"><img id="detailImg" src="img/origen-espalda.jpg" alt="Origen, vista de espalda"></div>
+<div class="frame"><img id="detailImg" src="img/origen-frente.jpg" alt="Origen, vista de frente"></div>
 </div>
 <div class="detail-col">
 <button type="button" class="b-back lbl" id="closeDetail">Volver a la colección
@@ -365,8 +365,8 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 <span class="lbl" style="white-space:nowrap"><span class="curNum">01</span> / 03</span>
 </div>
 <div class="tabs" role="group" aria-label="Vista">
-<button type="button" class="b-tab lbl" data-side="front" aria-pressed="false">01 / Frente</button>
-<button type="button" class="b-tab lbl" data-side="back" aria-pressed="true">02 / Espalda</button>
+<button type="button" class="b-tab lbl" data-side="front" aria-pressed="true">01 / Frente</button>
+<button type="button" class="b-tab lbl" data-side="back" aria-pressed="false">02 / Espalda</button>
 </div>
 <p id="curDesc">Bordado de oso y frase en serigrafía.</p>
 <dl class="specs">
@@ -413,7 +413,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     { left: '36%', top: '31.60%', w: '37%', z: 2 },
     { left: '62%', top: '38.46%', w: '30%', z: 1 }
   ];
-  var st = { cur: 0, hoverKey: null, active: 0, detail: false, side: 'back', size: 'M', cart: [], cartOpen: false, checkoutMsg: false };
+  var st = { cur: 0, hoverKey: null, active: 0, detail: false, side: 'front', size: 'M', cart: [], cartOpen: false, checkoutMsg: false };
   var shown = -1; // última playera pintada (para animar sólo los cambios)
 
   var $ = function (s) { return document.querySelector(s); };
@@ -572,11 +572,11 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
       var top = trackTop() + i * window.innerHeight;
       window.scrollTo({ top: top, behavior: reduce ? 'auto' : 'smooth' });
     } else {
-      set({ active: i, side: 'back', hoverKey: null });
+      set({ active: i, side: 'front', hoverKey: null });
     }
   }
 
-  function openDetail() { set({ detail: true, side: 'back', hoverKey: null }); $('#closeDetail').focus(); }
+  function openDetail() { set({ detail: true, side: 'front', hoverKey: null }); $('#closeDetail').focus(); }
   function closeDetail() {
     set({ detail: false });
     if (stepping()) window.scrollTo({ top: trackTop() + st.active * window.innerHeight, behavior: 'auto' });
@@ -650,7 +650,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
       var tr = $('#coleccion'), local = y - tr.offsetTop;
       if (local > -vh * 0.5 && local < tr.offsetHeight - vh * 0.5) {
         var idx = Math.max(0, Math.min(2, Math.round(local / vh)));
-        if (idx !== st.active) { patch.active = idx; patch.side = 'back'; patch.hoverKey = null; }
+        if (idx !== st.active) { patch.active = idx; patch.side = 'front'; patch.hoverKey = null; }
       }
     }
     if (Object.keys(patch).length) set(patch);
