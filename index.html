@@ -535,8 +535,15 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     var hero = $('#marca'), W = hero.offsetWidth, H = hero.offsetHeight;
     var qr = $('.hero-quote').getBoundingClientRect(), hr0 = hero.getBoundingClientRect();
     var y0 = Math.min(H * 0.9, qr.bottom - hr0.top + 48);
-    paint(hero.querySelector('.cable'),
-      'M' + f(W + 10) + ' ' + f(y0) + ' C' + f(W * 0.55) + ' ' + f(y0 + (H - y0) * 0.95) + ' ' + f(W * xIn) + ' ' + f(y0 + (H - y0) * 0.15) + ' ' + f(W * xIn) + ' ' + f(H), W, H);
+    var dHero = 'M' + f(W + 10) + ' ' + f(y0) + ' C' + f(W * 0.55) + ' ' + f(y0 + (H - y0) * 0.95) + ' ' + f(W * xIn) + ' ' + f(y0 + (H - y0) * 0.15) + ' ' + f(W * xIn) + ' ' + f(H);
+    if (!mqMobile.matches) {
+      // Computadora: entra por la derecha a la altura del logo, baja por el margen y pasa bajo la frase
+      var yA = $('.hero h1').getBoundingClientRect().top - hr0.top;
+      dHero = 'M' + f(W + 10) + ' ' + f(yA) +
+        ' C' + f(W * 0.95) + ' ' + f(yA + 40) + ' ' + f(W * 0.93) + ' ' + f(y0 - 60) + ' ' + f(W * 0.74) + ' ' + f(y0) +
+        ' C' + f(W * 0.74 - W * 0.19 * 1.4) + ' ' + f(y0 + 84) + ' ' + f(W * xIn) + ' ' + f(y0 + (H - y0) * 0.15) + ' ' + f(W * xIn) + ' ' + f(H);
+    }
+    paint(hero.querySelector('.cable'), dHero, W, H);
 
     // Escenario: baja, se vuelve el riel de las playeras y sale hacia el oso
     var stage = $('.stage'), box = $('#rail');
