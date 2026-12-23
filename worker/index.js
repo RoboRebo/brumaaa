@@ -1,6 +1,6 @@
-// POST /api/crear-pago — Cloudflare Pages Function
+// Worker de brumaaa: sirve la página (archivos estáticos) y POST /api/crear-pago
 // Crea un pago de Mercado Pago (Checkout Pro) con lo que hay en la bolsa.
-// El Access Token vive solo en el secreto MP_ACCESS_TOKEN de Cloudflare (context.env).
+// El Access Token vive solo en el secreto MP_ACCESS_TOKEN de Cloudflare (env).
 // Los precios se definen aquí, en el servidor: nunca se toman de lo que manda la página.
 
 const CATALOGO = {
@@ -14,7 +14,7 @@ const json = (status, obj) => new Response(JSON.stringify(obj), {
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
 });
 
-export async function onRequestPost({ request, env }) {
+async function crearPago(request, env) {
   const token = env.MP_ACCESS_TOKEN;
   if (!token) return json(500, { error: 'Falta configurar MP_ACCESS_TOKEN en Cloudflare' });
 
@@ -69,9 +69,19 @@ export async function onRequestPost({ request, env }) {
   }
 }
 
-// Cualquier otro método (GET, etc.)
-export function onRequest() {
-  return new Response(JSON.stringify({ error: 'Método no permitido' }), {
-    status: 405, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Allow': 'POST' }
-  });
-}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/crear-pago') {
+      if (request.method !== 'POST') {
+        return new Response(JSON.stringify({ error: 'Método no permitido' }), {
+          status: 405, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Allow': 'POST' }
+        });
+      }
+      return crearPago(request, env);
+    }
+    // Todo lo demás es la página: index.html, img/, etc.
+    return env.ASSETS.fetch(request);
+  }
+};
