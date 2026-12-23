@@ -267,9 +267,9 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 <div id="cartItems"></div>
 <div id="cartFull" hidden>
 <div class="cart-total"><span>Total</span><span id="cartTotal">$0</span></div>
-<button type="button" class="b-primary" id="checkout">Pagar (demo)</button>
-<p id="checkoutMsg" role="status" hidden>Esta es una página de prueba: el pago todavía no está conectado.</p>
+<button type="button" class="b-primary" id="checkout">Pagar con Mercado Pago</button>
 </div>
+<p id="checkoutMsg" role="status" hidden></p>
 </section>
 </header>
 </div>
@@ -416,7 +416,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     { left: '36%', top: '31.60%', w: '37%', z: 2 },
     { left: '62%', top: '38.46%', w: '30%', z: 1 }
   ];
-  var st = { cur: 0, hoverKey: null, active: 0, detail: false, side: 'front', size: 'M', cart: [], cartOpen: false, checkoutMsg: false };
+  var st = { cur: 0, hoverKey: null, active: 0, detail: false, side: 'front', size: 'M', cart: [], cartOpen: false, checkoutMsg: '', paying: false };
   var shown = -1; // última playera pintada (para animar sólo los cambios)
 
   var $ = function (s) { return document.querySelector(s); };
@@ -495,10 +495,13 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     $('#cartCount').textContent = count;
     $('#cart').hidden = !st.cartOpen;
     $('#cartBtn').setAttribute('aria-expanded', st.cartOpen ? 'true' : 'false');
-    $('#cartEmpty').hidden = count > 0;
+    $('#cartEmpty').hidden = count > 0 || !!st.checkoutMsg;
     $('#cartFull').hidden = count === 0;
     $('#cartTotal').textContent = '$' + (count * PRICE).toLocaleString('es-MX');
     $('#checkoutMsg').hidden = !st.checkoutMsg;
+    $('#checkoutMsg').textContent = st.checkoutMsg || '';
+    $('#checkout').disabled = st.paying;
+    $('#checkout').textContent = st.paying ? 'Abriendo Mercado Pago…' : 'Pagar con Mercado Pago';
 
     var list = $('#cartItems');
     list.textContent = '';
@@ -627,11 +630,34 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     cart.forEach(function (c, k) { if (c.name === name && c.size === st.size) j = k; });
     if (j >= 0) cart[j] = { name: name, size: st.size, qty: cart[j].qty + 1 };
     else cart.push({ name: name, size: st.size, qty: 1 });
-    set({ cart: cart, cartOpen: true, checkoutMsg: false });
+    set({ cart: cart, cartOpen: true, checkoutMsg: '' });
   });
   $('#cartBtn').addEventListener('click', function () { set({ cartOpen: !st.cartOpen }); });
   $('#cartClose').addEventListener('click', function () { set({ cartOpen: false }); $('#cartBtn').focus(); });
-  $('#checkout').addEventListener('click', function () { set({ checkoutMsg: true }); });
+  // Pago: el servidor (api/crear-pago.js) crea el cobro en Mercado Pago y nos da la liga
+  $('#checkout').addEventListener('click', function () {
+    if (st.paying || !st.cart.length) return;
+    set({ paying: true, checkoutMsg: '' });
+    fetch('api/crear-pago', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: st.cart })
+    })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (x.ok && x.d.url && /^https:\/\/[a-z0-9.-]*mercadopago\.com(\.[a-z]{2})?\//i.test(x.d.url)) { window.location.href = x.d.url; return; }
+        set({ paying: false, checkoutMsg: 'No pudimos abrir el pago. Intenta de nuevo en un momento.' });
+      })
+      .catch(function () { set({ paying: false, checkoutMsg: 'No pudimos abrir el pago. Revisa tu conexión e intenta de nuevo.' }); });
+  });
+  // Regreso desde Mercado Pago
+  (function () {
+    var m = /[?&]pago=(aprobado|pendiente|rechazado)/.exec(window.location.search);
+    if (!m) return;
+    var txt = { aprobado: '¡Gracias! Tu pago fue aprobado.', pendiente: 'Tu pago está pendiente. Te avisaremos cuando se confirme.', rechazado: 'El pago no se completó. Puedes intentarlo de nuevo.' }[m[1]];
+    st.cartOpen = true; st.checkoutMsg = txt;
+    if (window.history && history.replaceState) history.replaceState(null, '', window.location.pathname);
+  })();
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (st.cartOpen) { set({ cartOpen: false }); $('#cartBtn').focus(); }

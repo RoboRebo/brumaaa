@@ -1,0 +1,13 @@
+{
+  // Cloudflare Workers: la página se sirve como archivos estáticos y
+  // /api/* pasa por worker/index.js (pago con Mercado Pago).
+  // El Access Token se guarda como secreto MP_ACCESS_TOKEN en el panel de Cloudflare.
+  "name": "brumaaa",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  }
+}
