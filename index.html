@@ -101,7 +101,6 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 
 /* ===== 2. Colección: el tendedero ===== */
 #coleccion{position:relative;background:var(--bg)}
-.stop{display:none}
 .stage{position:relative;min-height:100vh;min-height:100svh;overflow:hidden;background:var(--bg);color:var(--ink);--c:var(--line)}
 .ghost{position:absolute;left:3vw;bottom:5vh;z-index:0;margin:0;font:400 100px/.84 'Federo',serif;color:var(--ghost);white-space:nowrap;pointer-events:none;user-select:none}
 .ghost span{display:block}
@@ -128,13 +127,8 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 .nav-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
 .stage-foot{position:absolute;z-index:3;left:max(24px,3vw);bottom:22px;opacity:.8}
 
-/* Escritorio con movimiento: la sección se queda fija y cada playera tiene su parada */
-@media (min-width:761px) and (prefers-reduced-motion:no-preference){
-  #coleccion{height:300vh;height:300svh}
-  .stop{display:block;position:absolute;left:0;width:1px;height:100vh;height:100svh;scroll-snap-align:start}
-  .stage{position:sticky;top:0;height:100vh;height:100svh}
-}
-@media (min-width:761px) and (prefers-reduced-motion:reduce){ .stage{scroll-snap-align:start} }
+/* Escritorio: la sección de playeras es una sola pantalla; las playeras cambian con flechas o clic, no con el scroll */
+@media (min-width:761px){ .stage{scroll-snap-align:start} }
 
 /* ===== Detalle: la playera se descuelga hacia ti ===== */
 .sheet{position:fixed;z-index:30;top:var(--hh);left:0;right:0;bottom:0;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);color:var(--ink);--c:var(--line);animation:sheetIn .45s ease both}
@@ -286,9 +280,6 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 
 <!-- 2. Playeras: el tendedero -->
 <div id="coleccion" data-sec="1">
-<div class="stop" style="top:0"></div>
-<div class="stop" style="top:100vh;top:100svh"></div>
-<div class="stop" style="top:200vh;top:200svh"></div>
 <section class="stage" aria-label="Playeras">
 <p class="ghost" aria-hidden="true"><span>ORIGEN</span></p>
 <svg class="cable" aria-hidden="true"><path class="c-main"></path><path class="c-shine"></path></svg>
@@ -423,11 +414,9 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var root = document.documentElement;
   function mq(q) { try { return window.matchMedia(q); } catch (e) { return { matches: false }; } }
-  var mqStep = mq('(min-width: 761px) and (prefers-reduced-motion: no-preference)');
   var mqMobile = mq('(max-width: 760px)');
   var reduce = mq('(prefers-reduced-motion: reduce)').matches;
   var canHover = mq('(hover: hover)').matches;
-  function stepping() { return mqStep.matches; }
 
   function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 
@@ -577,22 +566,15 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
   }
 
   // ---------- Navegación entre playeras ----------
-  function trackTop() { return $('#coleccion').offsetTop; }
   function goTo(i) {
     i = (i + 3) % 3;
     if (i === st.active) return;
-    if (stepping() && !st.detail) {
-      var top = trackTop() + i * window.innerHeight;
-      window.scrollTo({ top: top, behavior: reduce ? 'auto' : 'smooth' });
-    } else {
-      set({ active: i, side: 'front', hoverKey: null });
-    }
+    set({ active: i, side: 'front', hoverKey: null });
   }
 
   function openDetail() { set({ detail: true, side: 'front', hoverKey: null }); $('#closeDetail').focus(); }
   function closeDetail() {
     set({ detail: false });
-    if (stepping()) window.scrollTo({ top: trackTop() + st.active * window.innerHeight, behavior: 'auto' });
     $('#openDetail').focus({ preventScroll: true });
   }
 
@@ -608,6 +590,17 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     });
     el.addEventListener('animationend', function (e) { if (e.animationName === 'hangerSwing') el.classList.remove('is-swinging'); });
   });
+
+  // Computadora: deslizar de lado con el trackpad sobre el riel cambia de playera (el scroll vertical sigue bajando la página)
+  var wheelX = 0, wheelLock = 0;
+  $('#rail').addEventListener('wheel', function (e) {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    var now = Date.now();
+    if (now < wheelLock) return;
+    wheelX += e.deltaX;
+    if (Math.abs(wheelX) > 40) { goTo(st.active + (wheelX > 0 ? 1 : -1)); wheelX = 0; wheelLock = now + 650; }
+  }, { passive: false });
 
   // Celular: deslizar el dedo de lado sobre el riel
   var rail = $('#rail'), sx = null, sy = null;
@@ -681,14 +674,6 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     tops.forEach(function (top, i) { if (y + vh * 0.5 >= top) cur = i; });
     var patch = {};
     if (cur !== st.cur) patch.cur = cur;
-    // Escritorio: cada parada del scroll cuelga una playera al frente
-    if (stepping() && !st.detail) {
-      var tr = $('#coleccion'), local = y - tr.offsetTop;
-      if (local > -vh * 0.5 && local < tr.offsetHeight - vh * 0.5) {
-        var idx = Math.max(0, Math.min(2, Math.round(local / vh)));
-        if (idx !== st.active) { patch.active = idx; patch.side = 'front'; patch.hoverKey = null; }
-      }
-    }
     if (Object.keys(patch).length) set(patch);
     // El oso se balancea la primera vez que se ve
     var bear = $('#hungBear');
@@ -714,7 +699,6 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
       if (st.detail) set({ detail: false });
       st.cartOpen = false;
       var top = tops[i] || 0;
-      if (i === 1 && stepping()) top += st.active * window.innerHeight;
       window.scrollTo({ top: top, behavior: reduce ? 'auto' : 'smooth' });
       render();
     });
