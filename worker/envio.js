@@ -1,35 +1,20 @@
 // Costo de envío por zona: CDMX y zona metropolitana, o nacional. Una tarifa por pedido.
-
-// Municipios de la Zona Metropolitana del Valle de México (Estado de México), en minúsculas y sin acentos
-const ZMVM_EDOMEX = [
-  'acolman', 'amecameca', 'apaxco', 'atenco', 'atizapan', 'atlautla', 'axapusco', 'ayapango', 'chalco', 'chiautla',
-  'chicoloapan', 'chiconcuac', 'chimalhuacan', 'coacalco', 'cocotitlan', 'coyotepec', 'cuautitlan', 'ecatepec', 'ecatzingo',
-  'huehuetoca', 'hueypoxtla', 'huixquilucan', 'isidro fabela', 'ixtapaluca', 'jaltenco', 'jilotzingo', 'juchitepec', 'la paz',
-  'melchor ocampo', 'naucalpan', 'nezahualcoyotl', 'neza', 'nextlalpan', 'nicolas romero', 'nopaltepec', 'otumba', 'ozumba',
-  'papalotla', 'piramides', 'tecamac', 'temamatla', 'temascalapa', 'tenango del aire', 'teoloyucan', 'teotihuacan',
-  'tepetlaoxtoc', 'tepetlixpa', 'tepotzotlan', 'tequixquiac', 'texcoco', 'tezoyuca', 'tlalmanalco', 'tlalnepantla',
-  'tonanitla', 'tultepec', 'tultitlan', 'villa del carbon', 'zumpango'
-];
+// La zona se decide solo con el código postal (catálogo oficial de SEPOMEX); lo que se escriba
+// en municipio o estado no cambia el costo.
+import { CP_ZONA_METROPOLITANA } from './cp-zona-metropolitana.js';
 
 export const ZONAS = {
   local: 'CDMX y zona metropolitana',
   nacional: 'Envío nacional'
 };
 
-const norm = (s) => ' ' + String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
-const tiene = (texto, nombre) => texto.includes(' ' + nombre + ' ');
-
 export function zonaEnvio(dir) {
-  const cp = Number(dir && dir.cp);
-  const estado = norm(dir && dir.estado);
-  const ciudad = norm(dir && dir.ciudad);
-  const cdmx = (cp >= 1000 && cp <= 16999) || tiene(estado, 'cdmx') || tiene(estado, 'ciudad de mexico') || tiene(estado, 'df') || tiene(estado, 'distrito federal');
-  if (cdmx) return 'local';
-  const edomex = (cp >= 50000 && cp <= 57999) || ((tiene(estado, 'mexico') || tiene(estado, 'edomex') || tiene(estado, 'edo mex')) && !tiene(estado, 'nuevo mexico'));
-  if (edomex && ZMVM_EDOMEX.some((m) => tiene(ciudad, m))) return 'local';
-  // Tizayuca, Hidalgo también es parte de la zona metropolitana
-  if (((cp >= 43800 && cp <= 43899) || tiene(estado, 'hidalgo')) && tiene(ciudad, 'tizayuca')) return 'local';
-  return 'nacional';
+  const cp = String((dir && dir.cp) || '').trim();
+  if (!/^\d{5}$/.test(cp)) return 'nacional';
+  const n = Number(cp);
+  // Todos los códigos postales de la CDMX están entre 01000 y 16999
+  if (n >= 1000 && n <= 16999) return 'local';
+  return CP_ZONA_METROPOLITANA.has(cp) ? 'local' : 'nacional';
 }
 
 export function costoEnvio(settings, dir) {

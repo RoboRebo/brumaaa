@@ -242,7 +242,7 @@
         h('div', { class: 'td-grid' },
           field('CDMX y zona metropolitana (MXN)', inp('envio_local', s.envio_local, { type: 'number', min: 0, max: 10000, step: 1, required: true })),
           field('Envíos nacionales (MXN)', inp('envio_nacional', s.envio_nacional, { type: 'number', min: 0, max: 10000, step: 1, required: true }))),
-        h('p', { class: 'td-hint', text: 'Una tarifa por pedido, sin importar cuántas playeras. La zona se calcula con el código postal, el estado y el municipio de la dirección. 0 = envío gratis.' }),
+        h('p', { class: 'td-hint', text: 'Una tarifa por pedido, sin importar cuántas playeras. La zona se calcula con el código postal de la dirección (catálogo oficial de SEPOMEX). 0 = envío gratis.' }),
         note(), msg,
         h('button', { type: 'submit', class: 'td-primary', style: 'align-self:flex-start' }, 'Guardar ajustes')));
       A.msg = '';
