@@ -15,6 +15,76 @@
   };
   var AYUDA_TALLAS = 'Ejemplo:\n## Cómo medir\n- **Ancho de pecho:** con la playera extendida, de axila a axila.\n- **Largo:** del punto más alto del hombro hasta el borde de abajo.';
 
+    // Botones para dar formato sin saber el código
+  function barraFormato(h, ta) {
+      function cambiar(fn) {
+        var a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
+        var r = fn(v, a, b);
+        ta.value = r.v; ta.focus(); ta.setSelectionRange(r.a, r.b);
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      function inicioLinea(v, i) { return v.lastIndexOf('\n', i - 1) + 1; }
+      return h('div', { class: 'tx-bar', role: 'toolbar', 'aria-label': 'Formato del texto' },
+        h('button', { type: 'button', class: 'tx-b', onclick: function () {
+          cambiar(function (v, a, b) {
+            var i = inicioLinea(v, a), fin = v.indexOf('\n', i); if (fin < 0) fin = v.length;
+            var linea = v.slice(i, fin).replace(/^#+\s*/, '');
+            if (!linea.trim()) { var ph = 'Subtítulo'; return { v: v.slice(0, i) + '## ' + ph + v.slice(fin), a: i + 3, b: i + 3 + ph.length }; }
+            return { v: v.slice(0, i) + '## ' + linea + v.slice(fin), a: i + 3, b: i + 3 + linea.length };
+          });
+        } }, 'Subtítulo'),
+        h('button', { type: 'button', class: 'tx-b', onclick: function () {
+          cambiar(function (v, a, b) {
+            var i = inicioLinea(v, a), fin = v.indexOf('\n', b > a ? b - 1 : b); if (fin < 0) fin = v.length;
+            var lineas = v.slice(i, fin).split('\n').map(function (l) { return /^- /.test(l) ? l : '- ' + l; }).join('\n');
+            return { v: v.slice(0, i) + lineas + v.slice(fin), a: i + lineas.length, b: i + lineas.length };
+          });
+        } }, '• Lista'),
+        h('button', { type: 'button', class: 'tx-b tx-bold', onclick: function () {
+          cambiar(function (v, a, b) {
+            var sel = v.slice(a, b) || 'texto';
+            return { v: v.slice(0, a) + '**' + sel + '**' + v.slice(b), a: a + 2, b: a + 2 + sel.length };
+          });
+        } }, 'Negritas'));
+    }
+
+  // Editor de la tabla de medidas (lo usan Textos y el editor de playeras)
+  function tablaTallas(h, d, lista, cambio) {
+    var tabla = h('div');
+    var pintarTabla = function () {
+          tabla.textContent = '';
+          var unidad = h('input', { class: 'td-in tx-unidad', maxlength: 12, value: d.unidad, 'aria-label': 'Unidad de las medidas' });
+          unidad.addEventListener('input', function () { d.unidad = unidad.value; cambio(); });
+          var cab = h('tr', null, h('th', { scope: 'col', text: 'Talla' }), d.columnas.map(function (c, i) {
+            var inp = h('input', { class: 'td-in', maxlength: 40, value: c, 'aria-label': 'Nombre de la medida ' + (i + 1) });
+            inp.addEventListener('input', function () { d.columnas[i] = inp.value; cambio(); });
+            return h('th', { scope: 'col' }, h('div', { class: 'tx-col' }, inp,
+              d.columnas.length > 1 ? h('button', { type: 'button', class: 'tx-x', 'aria-label': 'Quitar la medida ' + (c || i + 1), title: 'Quitar esta medida', onclick: function () {
+                d.columnas.splice(i, 1); lista.forEach(function (t) { d.filas[t].splice(i, 1); }); cambio(); pintarTabla();
+              } }, '×') : null));
+          }));
+          var cuerpoT = h('tbody', null, lista.map(function (t) {
+            return h('tr', null, h('th', { scope: 'row', text: t }), d.columnas.map(function (_, i) {
+              var inp = h('input', { class: 'td-in', maxlength: 20, value: d.filas[t][i] || '', inputmode: 'decimal', placeholder: 'Ej. 52', 'aria-label': 'Talla ' + t + ', ' + (d.columnas[i] || 'medida') });
+              inp.addEventListener('input', function () { d.filas[t][i] = inp.value; cambio(); });
+              return h('td', null, inp);
+            }));
+          }));
+          tabla.appendChild(h('div', { class: 'tx-tabla' }, h('table', null, h('thead', null, cab), cuerpoT)));
+          tabla.appendChild(h('div', { class: 'tx-tabla-acts' },
+            d.columnas.length < 6 ? h('button', { type: 'button', class: 'td-secondary', onclick: function () {
+              d.columnas.push(''); lista.forEach(function (t) { d.filas[t].push(''); }); cambio(); pintarTabla();
+              var ins = tabla.querySelectorAll('thead input'); ins[ins.length - 1].focus();
+            } }, '+ Agregar medida') : null,
+            h('label', { class: 'tx-u' }, h('span', { class: 'td-lbl', text: 'Unidad' }), unidad)));
+        };
+    pintarTabla();
+    return tabla;
+  }
+
+  window.brumaaaBarraFormato = barraFormato;
+  window.brumaaaTablaTallas = tablaTallas;
+
   window.brumaaaTextos = function (root, K) {
     var h = K.h, api = K.api;
     var E = { lista: null, tallas: null, edit: null, dirty: false, msg: '', err: '' };
@@ -67,38 +137,7 @@
       E.edit = null; E.dirty = false; E.msg = ''; E.err = ''; pintarLista(); window.scrollTo(0, 0);
     }
 
-    // Botones para dar formato sin saber el código
-    function barra(ta) {
-      function cambiar(fn) {
-        var a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
-        var r = fn(v, a, b);
-        ta.value = r.v; ta.focus(); ta.setSelectionRange(r.a, r.b);
-        ta.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-      function inicioLinea(v, i) { return v.lastIndexOf('\n', i - 1) + 1; }
-      return h('div', { class: 'tx-bar', role: 'toolbar', 'aria-label': 'Formato del texto' },
-        h('button', { type: 'button', class: 'tx-b', onclick: function () {
-          cambiar(function (v, a, b) {
-            var i = inicioLinea(v, a), fin = v.indexOf('\n', i); if (fin < 0) fin = v.length;
-            var linea = v.slice(i, fin).replace(/^#+\s*/, '');
-            if (!linea.trim()) { var ph = 'Subtítulo'; return { v: v.slice(0, i) + '## ' + ph + v.slice(fin), a: i + 3, b: i + 3 + ph.length }; }
-            return { v: v.slice(0, i) + '## ' + linea + v.slice(fin), a: i + 3, b: i + 3 + linea.length };
-          });
-        } }, 'Subtítulo'),
-        h('button', { type: 'button', class: 'tx-b', onclick: function () {
-          cambiar(function (v, a, b) {
-            var i = inicioLinea(v, a), fin = v.indexOf('\n', b > a ? b - 1 : b); if (fin < 0) fin = v.length;
-            var lineas = v.slice(i, fin).split('\n').map(function (l) { return /^- /.test(l) ? l : '- ' + l; }).join('\n');
-            return { v: v.slice(0, i) + lineas + v.slice(fin), a: i + lineas.length, b: i + lineas.length };
-          });
-        } }, '• Lista'),
-        h('button', { type: 'button', class: 'tx-b tx-bold', onclick: function () {
-          cambiar(function (v, a, b) {
-            var sel = v.slice(a, b) || 'texto';
-            return { v: v.slice(0, a) + '**' + sel + '**' + v.slice(b), a: a + 2, b: a + 2 + sel.length };
-          });
-        } }, 'Negritas'));
-    }
+    function barra(ta) { return barraFormato(h, ta); }
 
     function pintarEditor() {
       var P = E.edit, d = P.d, tallas = P.tipo === 'tallas';
@@ -148,39 +187,7 @@
           } }, 'Empezar con estos subtítulos'));
       }
 
-      // Tabla de medidas
-      var tabla = null;
-      if (tallas) {
-        tabla = h('div');
-        var pintarTabla = function () {
-          tabla.textContent = '';
-          var unidad = h('input', { class: 'td-in tx-unidad', maxlength: 12, value: d.unidad, 'aria-label': 'Unidad de las medidas' });
-          unidad.addEventListener('input', function () { d.unidad = unidad.value; cambio(); });
-          var cab = h('tr', null, h('th', { scope: 'col', text: 'Talla' }), d.columnas.map(function (c, i) {
-            var inp = h('input', { class: 'td-in', maxlength: 40, value: c, 'aria-label': 'Nombre de la medida ' + (i + 1) });
-            inp.addEventListener('input', function () { d.columnas[i] = inp.value; cambio(); });
-            return h('th', { scope: 'col' }, h('div', { class: 'tx-col' }, inp,
-              d.columnas.length > 1 ? h('button', { type: 'button', class: 'tx-x', 'aria-label': 'Quitar la medida ' + (c || i + 1), title: 'Quitar esta medida', onclick: function () {
-                d.columnas.splice(i, 1); E.tallas.forEach(function (t) { d.filas[t].splice(i, 1); }); cambio(); pintarTabla();
-              } }, '×') : null));
-          }));
-          var cuerpoT = h('tbody', null, E.tallas.map(function (t) {
-            return h('tr', null, h('th', { scope: 'row', text: t }), d.columnas.map(function (_, i) {
-              var inp = h('input', { class: 'td-in', maxlength: 20, value: d.filas[t][i] || '', inputmode: 'decimal', placeholder: 'Ej. 52', 'aria-label': 'Talla ' + t + ', ' + (d.columnas[i] || 'medida') });
-              inp.addEventListener('input', function () { d.filas[t][i] = inp.value; cambio(); });
-              return h('td', null, inp);
-            }));
-          }));
-          tabla.appendChild(h('div', { class: 'tx-tabla' }, h('table', null, h('thead', null, cab), cuerpoT)));
-          tabla.appendChild(h('div', { class: 'tx-tabla-acts' },
-            d.columnas.length < 6 ? h('button', { type: 'button', class: 'td-secondary', onclick: function () {
-              d.columnas.push(''); E.tallas.forEach(function (t) { d.filas[t].push(''); }); cambio(); pintarTabla();
-              var ins = tabla.querySelectorAll('thead input'); ins[ins.length - 1].focus();
-            } }, '+ Agregar medida') : null,
-            h('label', { class: 'tx-u' }, h('span', { class: 'td-lbl', text: 'Unidad' }), unidad)));
-        };
-        pintarTabla();
-      }
+      var tabla = tallas ? tablaTallas(h, d, E.tallas, cambio) : null;
 
       var visible = h('input', { type: 'checkbox', checked: !!d.visible });
       visible.addEventListener('change', function () { d.visible = visible.checked; E.dirty = true; });

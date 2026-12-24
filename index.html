@@ -477,7 +477,8 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     (Array.isArray(lista) ? lista : []).forEach(function (p) {
       if (!p || typeof p.name !== 'string' || !p.img || !fotoOk(p.img.gancho) || !fotoOk(p.img.frente) || !fotoOk(p.img.espalda) || !temaOk(p.theme)) return;
       out.push({ key: String(p.id).replace(/[^a-z0-9]/gi, ''), name: p.name, color: p.color || '', desc: p.descr || '', alt: p.name,
-        material: p.material || MATERIAL, theme: p.theme, fotos: { gancho: p.img.gancho, frente: p.img.frente, espalda: p.img.espalda } });
+        material: p.material || MATERIAL, theme: p.theme, fotos: { gancho: p.img.gancho, frente: p.img.frente, espalda: p.img.espalda },
+        guia: p.guia && typeof p.guia.html === 'string' && p.guia.html.indexOf('<table') >= 0 ? { corte: typeof p.guia.corte === 'string' ? p.guia.corte : '', html: p.guia.html } : null });
     });
     return out;
   }
@@ -540,6 +541,10 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
   }
 
   // ---------- Pintar ----------
+  function guiaGeneralOk() {
+    var t = document.getElementById('guia-tallas');
+    return !!(t && t.content && t.content.querySelector('table'));
+  }
   function render() {
     var cur = info[st.active];
     var changed = shown !== st.active;
@@ -570,6 +575,8 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     $$('.curName').forEach(function (e) { e.textContent = cur.name; });
     $$('.curTotal').forEach(function (e) { e.textContent = TOTAL; });
     $('#curMaterial').textContent = cur.material || MATERIAL;
+    // Guía de tallas: la propia de la playera (corte distinto) o la general
+    $('#openGuia').hidden = !(window.HTMLDialogElement && (cur.guia || guiaGeneralOk()));
     $('#curDesc').textContent = cur.desc;
     $('#curColor').textContent = cur.color;
 
@@ -783,12 +790,17 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
   // Guía de tallas: se muestra solo si ya la llenaste en el panel
   (function () {
     var tpl = document.getElementById('guia-tallas'), dlg = $('#guia'), btn = $('#openGuia');
-    if (!tpl || !tpl.content || !tpl.content.querySelector('table') || !dlg.showModal) return;
-    btn.hidden = false;
+    if (!dlg.showModal) return;
     btn.addEventListener('click', function () {
-      var body = $('#guiaBody');
+      var body = $('#guiaBody'), cur = info[st.active];
       body.textContent = '';
-      body.appendChild(tpl.content.cloneNode(true));
+      if (cur.guia) {
+        // Viene del servidor ya armada y con el texto escapado
+        body.innerHTML = cur.guia.html;
+      } else if (guiaGeneralOk()) {
+        body.appendChild(tpl.content.cloneNode(true));
+      } else return;
+      $('#guiaTitulo').textContent = 'Guía de tallas' + (cur.guia && cur.guia.corte ? ' · ' + cur.guia.corte : '');
       $$('#guiaBody tbody tr').forEach(function (tr) {
         var th = tr.querySelector('th');
         if (th && th.textContent === st.size) tr.classList.add('is-cur');

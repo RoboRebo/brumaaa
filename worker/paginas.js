@@ -149,18 +149,35 @@ function limpiar(slug, b) {
     cuerpo: texto(b.cuerpo, 40000, 'el contenido'),
     visible: !!b.visible
   };
-  if (PAGINAS[slug].tipo === 'tallas') {
-    x.unidad = texto(b.unidad, 12, 'la unidad', { unaLinea: true });
-    const cols = Array.isArray(b.columnas) ? b.columnas : [];
-    if (!cols.length || cols.length > 6) throw new HttpError(400, 'La tabla debe tener entre 1 y 6 medidas');
-    x.columnas = cols.map((c) => texto(c, 40, 'el nombre de cada medida', { min: 1, unaLinea: true }));
-    x.filas = {};
-    for (const t of TALLAS) {
-      const f = (b.filas && Array.isArray(b.filas[t])) ? b.filas[t] : [];
-      x.filas[t] = x.columnas.map((_, i) => texto(f[i] == null ? '' : String(f[i]), 20, 'cada medida', { unaLinea: true }));
-    }
+  if (PAGINAS[slug].tipo === 'tallas') Object.assign(x, limpiarTabla(b));
+  return x;
+}
+
+function limpiarTabla(b) {
+  const x = { unidad: texto(b.unidad, 12, 'la unidad', { unaLinea: true }) };
+  const cols = Array.isArray(b.columnas) ? b.columnas : [];
+  if (!cols.length || cols.length > 6) throw new HttpError(400, 'La tabla debe tener entre 1 y 6 medidas');
+  x.columnas = cols.map((c) => texto(c, 40, 'el nombre de cada medida', { min: 1, unaLinea: true }));
+  x.filas = {};
+  for (const t of TALLAS) {
+    const f = (b.filas && Array.isArray(b.filas[t])) ? b.filas[t] : [];
+    x.filas[t] = x.columnas.map((_, i) => texto(f[i] == null ? '' : String(f[i]), 20, 'cada medida', { unaLinea: true }));
   }
   return x;
+}
+
+// Guía propia de una playera (para cortes distintos). null = usa la guía general.
+export function limpiarGuiaPlayera(b) {
+  if (!b || typeof b !== 'object') return null;
+  const x = { corte: texto(b.corte, 40, 'el nombre del corte', { unaLinea: true }), ...limpiarTabla(b), cuerpo: texto(b.cuerpo, 5000, 'las notas de la guía') };
+  if (!tieneTallas(x)) throw new HttpError(400, 'Llena al menos una medida de la guía de esta playera, o desmarca “Esta playera tiene su propia guía de tallas”');
+  return x;
+}
+
+// La guía general, para empezar la guía propia de una playera con esas medidas
+export async function guiaGeneral(env) {
+  const g = (await leerPaginas(env)).tallas;
+  return { unidad: g.unidad, columnas: g.columnas, filas: g.filas, cuerpo: g.cuerpo, publicada: publicada('tallas', g) };
 }
 
 // ---------- Panel ----------
@@ -195,9 +212,10 @@ export async function adminTextos(env, request, p, m, readJson) {
 // ---------- Páginas públicas ----------
 export function guiaHtml(x) {
   const u = x.unidad ? ' (' + esc(x.unidad) + ')' : '';
-  const filas = TALLAS.map((t) => '<tr><th scope="row">' + esc(t) + '</th>' + x.filas[t].map((v) => '<td>' + (String(v).trim() ? esc(v) : '—') + '</td>').join('') + '</tr>').join('\n');
+  const celda = (v) => '<td>' + (v != null && String(v).trim() ? esc(v) : '—') + '</td>';
+  const filas = TALLAS.map((t) => '<tr><th scope="row">' + esc(t) + '</th>' + x.columnas.map((_, i) => celda(((x.filas || {})[t] || [])[i])).join('') + '</tr>').join('\n');
   return '<div class="pl-tabla"><table>\n<thead><tr><th scope="col">Talla</th>' + x.columnas.map((c) => '<th scope="col">' + esc(c) + u + '</th>').join('') + '</tr></thead>\n<tbody>\n' + filas + '\n</tbody>\n</table></div>' +
-    (x.cuerpo.trim() ? '\n' + textoAHtml(x.cuerpo) : '');
+    (String(x.cuerpo || '').trim() ? '\n' + textoAHtml(x.cuerpo) : '');
 }
 
 function metas(titulo, desc, url) {

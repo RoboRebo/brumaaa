@@ -19,7 +19,7 @@
     function cargar() {
       root.textContent = '';
       root.appendChild(h('p', { class: 'td-hint', text: 'Cargando playeras…' }));
-      return api('admin/playeras').then(function (d) { E.lista = d.playeras; E.temas = d.temas; pintarLista(); }, function (e) { root.textContent = ''; root.appendChild(h('p', { class: 'td-err', text: e.message })); });
+      return api('admin/playeras').then(function (d) { E.lista = d.playeras; E.temas = d.temas; E.guiaG = d.guiaGeneral; pintarLista(); }, function (e) { root.textContent = ''; root.appendChild(h('p', { class: 'td-err', text: e.message })); });
     }
 
     // ---------- Lista ----------
@@ -50,7 +50,7 @@
           h('div', { class: 'pe-info' },
             h('span', { class: 'pe-num', text: (i + 1 < 10 ? '0' : '') + (i + 1) }),
             h('span', { class: 'pe-name', text: p.name }),
-            h('span', { class: 'td-hint', text: fmt(p.price) + ' · ' + totalPiezas(p) + ' pzas' + (p.active ? '' : ' · no se vende') })),
+            h('span', { class: 'td-hint', text: fmt(p.price) + ' · ' + totalPiezas(p) + ' pzas' + (p.guia ? ' · guía propia' : '') + (p.active ? '' : ' · no se vende') })),
           h('div', { class: 'pe-acts' },
             h('button', { type: 'button', class: 'pe-mv', disabled: i === 0, 'aria-label': 'Mover ' + p.name + ' antes', title: 'Mover antes', onclick: function () { mover(ids, i, -1); } }, '←'),
             h('button', { type: 'button', class: 'pe-mv', disabled: i === ids.length - 1, 'aria-label': 'Mover ' + p.name + ' después', title: 'Mover después', onclick: function () { mover(ids, i, 1); } }, '→'),
@@ -130,7 +130,7 @@
       E.msg = ''; E.err = ''; E.dirty = false;
       E.edit = p ? JSON.parse(JSON.stringify(p)) : {
         id: null, name: '', price: 649, color: '', descr: '', material: '100% Algodón Peinado', theme: 'eggplant', archived: false,
-        img: { gancho: '', frente: '', espalda: '', correo: '' }, stock: { S: 0, M: 0, L: 0, XL: 0 }
+        img: { gancho: '', frente: '', espalda: '', correo: '' }, stock: { S: 0, M: 0, L: 0, XL: 0 }, guia: null
       };
       E.subiendo = 0;
       pintarEditor();
@@ -221,6 +221,47 @@
         return h('label', { class: 'td-field' }, h('span', { class: 'td-lbl', text: 'Talla ' + t }), i);
       }));
 
+      // Guía de tallas propia (para cortes distintos); si no, la tienda usa la general
+      var TALLAS_G = Object.keys(P.stock);
+      var guardada = P.guia;
+      function copiaGeneral() {
+        var g = E.guiaG || { unidad: 'cm', columnas: ['Ancho de pecho', 'Largo'], filas: {}, cuerpo: '' };
+        var filas = {};
+        TALLAS_G.forEach(function (t) { filas[t] = g.columnas.map(function (_, i) { return ((g.filas || {})[t] || [])[i] || ''; }); });
+        return { corte: '', unidad: g.unidad || 'cm', columnas: g.columnas.slice(), filas: filas, cuerpo: g.cuerpo || '' };
+      }
+      var guiaCaja = h('div', { class: 'pe-guia' });
+      var guiaChk = h('input', { type: 'checkbox', checked: !!P.guia });
+      function pintarGuia() {
+        guiaCaja.textContent = '';
+        if (!P.guia) {
+          guiaCaja.appendChild(h('p', { class: 'td-hint', text: E.guiaG && E.guiaG.publicada
+            ? 'Sin marcar, esta playera muestra la guía general de la tienda (Panel → Textos → Guía de tallas). Márcala solo si tiene un corte distinto, como oversize o crop.'
+            : 'Sin marcar, esta playera usa la guía general, que todavía está vacía (Panel → Textos → Guía de tallas). Márcala solo si esta playera tiene un corte distinto.' }));
+          return;
+        }
+        var G = P.guia;
+        if (!G.filas) G.filas = {};
+        TALLAS_G.forEach(function (t) { if (!Array.isArray(G.filas[t])) G.filas[t] = G.columnas.map(function () { return ''; }); });
+        var corte = h('input', { class: 'td-in', maxlength: 40, value: G.corte || '', placeholder: 'Ej. Oversize' });
+        corte.addEventListener('input', function () { G.corte = corte.value; E.dirty = true; });
+        var nota = h('textarea', { class: 'td-in', rows: 4, maxlength: 5000, placeholder: 'Opcional. Por ejemplo, cómo medir o cómo le queda este corte.' });
+        nota.value = G.cuerpo || '';
+        nota.addEventListener('input', function () { G.cuerpo = nota.value; E.dirty = true; });
+        guiaCaja.appendChild(h('p', { class: 'td-hint', text: 'Empieza con las medidas de la guía general: cambia solo lo que sea distinto en esta playera.' }));
+        guiaCaja.appendChild(campo('Nombre del corte (opcional)', corte, 'Aparece en el título: “Guía de tallas · Oversize”.'));
+        guiaCaja.appendChild(window.brumaaaTablaTallas ? window.brumaaaTablaTallas(h, G, TALLAS_G, function () { E.dirty = true; }) : h('p', { class: 'td-err', text: 'No se pudo cargar la tabla. Recarga la página.' }));
+        guiaCaja.appendChild(h('span', { class: 'td-lbl', text: 'Notas (opcional)' }));
+        if (window.brumaaaBarraFormato) guiaCaja.appendChild(window.brumaaaBarraFormato(h, nota));
+        guiaCaja.appendChild(nota);
+      }
+      guiaChk.addEventListener('change', function () {
+        if (guiaChk.checked) P.guia = guardada || copiaGeneral();
+        else { guardada = P.guia; P.guia = null; }
+        E.dirty = true; pintarGuia();
+      });
+      pintarGuia();
+
       var mostrar = null;
       if (!nueva) {
         mostrar = h('input', { type: 'checkbox', checked: !P.archived });
@@ -235,13 +276,16 @@
       var form = h('form', { class: 'pe-form', novalidate: true, onsubmit: function (e) {
         e.preventDefault();
         E.err = ''; E.msg = '';
+        var G = P.guia;
+        var faltaGuia = !G ? '' : G.columnas.some(function (c) { return !String(c).trim(); }) ? 'Ponle nombre a cada medida de la guía de tallas (o quita las que no uses)'
+          : !TALLAS_G.some(function (t) { return (G.filas[t] || []).some(function (v) { return String(v).trim(); }); }) ? 'Llena al menos una medida de la guía de tallas, o desmarca “Esta playera tiene su propia guía de tallas”' : '';
         var falta = !P.name.trim() ? 'Escribe el nombre de la playera' : !(P.price >= 1) ? 'Escribe un precio válido'
-          : !P.img.gancho ? 'Falta la foto de la playera colgada' : !P.img.frente ? 'Falta la foto de frente' : !P.img.espalda ? 'Falta la foto de espalda' : '';
+          : !P.img.gancho ? 'Falta la foto de la playera colgada' : !P.img.frente ? 'Falta la foto de frente' : !P.img.espalda ? 'Falta la foto de espalda' : faltaGuia;
         if (falta) { E.err = falta; pintarAviso(); avisoBox.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
         E.guardando = true; botonGuardar();
-        var body = { name: P.name.trim(), price: P.price, color: P.color, descr: P.descr, material: P.material, theme: P.theme, img: P.img, stock: P.stock, archived: P.archived };
+        var body = { name: P.name.trim(), price: P.price, color: P.color, descr: P.descr, material: P.material, theme: P.theme, img: P.img, stock: P.stock, archived: P.archived, guia: P.guia };
         api(nueva ? 'admin/playeras' : 'admin/playeras/' + P.id, { method: nueva ? 'POST' : 'PUT', body: body }).then(function (d) {
-          E.lista = d.playeras; E.edit = null; E.dirty = false; E.guardando = false;
+          E.lista = d.playeras; E.guiaG = d.guiaGeneral || E.guiaG; E.edit = null; E.dirty = false; E.guardando = false;
           E.msg = nueva ? 'Listo: ' + body.name + ' ya está en la tienda.' : P.archived ? 'Guardado. ' + body.name + ' quedó oculta.' : 'Guardado. Los cambios ya se ven en la tienda.';
           pintarLista(); window.scrollTo(0, 0);
         }, function (er) { E.guardando = false; botonGuardar(); E.err = er.message; pintarAviso(); avisoBox.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
@@ -256,7 +300,9 @@
           campo('Descripción', descr, 'Se ve en los detalles de la playera.')),
         h('section', { class: 'pe-sec' }, h('h3', { class: 'td-h3', text: '3. Fondo en la tienda' }), h('p', { class: 'td-hint', text: 'Es el color de toda la sección cuando esta playera está al frente.' }), fondos),
         h('section', { class: 'pe-sec' }, h('h3', { class: 'td-h3', text: '4. Inventario' }), inv),
-        mostrar ? h('section', { class: 'pe-sec' }, h('h3', { class: 'td-h3', text: '5. ¿Se ve en la tienda?' }),
+        h('section', { class: 'pe-sec' }, h('h3', { class: 'td-h3', text: '5. Guía de tallas' }),
+          h('label', { class: 'ad-check' }, guiaChk, h('span', { text: 'Esta playera tiene su propia guía de tallas' })), guiaCaja),
+        mostrar ? h('section', { class: 'pe-sec' }, h('h3', { class: 'td-h3', text: '6. ¿Se ve en la tienda?' }),
           h('label', { class: 'ad-check' }, mostrar, h('span', { text: 'Mostrar esta playera en la tienda' })),
           h('p', { class: 'td-hint', text: 'Si la ocultas, deja de aparecer en la tienda pero no se borra: la puedes volver a mostrar cuando quieras.' })) : null,
         avisoBox,
@@ -266,7 +312,7 @@
           h('p', { class: 'td-hint', text: 'Se borra para siempre. Los pedidos que ya se hicieron con ella no se pierden.' }),
           h('button', { type: 'button', class: 'td-secondary', onclick: function () {
             if (!window.confirm('¿Eliminar ' + P.name + ' para siempre? Esto no se puede deshacer.')) return;
-            api('admin/playeras/' + P.id, { method: 'DELETE' }).then(function (d) { E.lista = d.playeras; E.edit = null; E.dirty = false; E.msg = P.name + ' se eliminó.'; pintarLista(); window.scrollTo(0, 0); },
+            api('admin/playeras/' + P.id, { method: 'DELETE' }).then(function (d) { E.lista = d.playeras; E.guiaG = d.guiaGeneral || E.guiaG; E.edit = null; E.dirty = false; E.msg = P.name + ' se eliminó.'; pintarLista(); window.scrollTo(0, 0); },
               function (er) { E.err = er.message; pintarAviso(); });
           } }, 'Eliminar para siempre')) : null);
 

@@ -29,7 +29,8 @@ const COLUMNAS_NUEVAS = [
   'ALTER TABLE products ADD COLUMN img_frente TEXT',
   'ALTER TABLE products ADD COLUMN img_espalda TEXT',
   'ALTER TABLE products ADD COLUMN img_correo TEXT',
-  'ALTER TABLE products ADD COLUMN archived INTEGER NOT NULL DEFAULT 0'
+  'ALTER TABLE products ADD COLUMN archived INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE products ADD COLUMN guia TEXT'
 ];
 
 // Fondos de la tienda (solo colores de la paleta). La página usa estos valores tal cual.
@@ -106,6 +107,11 @@ export async function saveSettings(env, s) {
   await env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind('tienda', JSON.stringify(s)).run();
 }
 
+function leerGuia(v) {
+  if (!v) return null;
+  try { const g = JSON.parse(v); return g && Array.isArray(g.columnas) ? g : null; } catch (e) { return null; }
+}
+
 // Catálogo: por defecto solo las playeras que se ven en la tienda; { todas: true } incluye las ocultas
 export async function getCatalog(env, { todas = false } = {}) {
   const prods = (await env.DB.prepare(todas ? 'SELECT * FROM products ORDER BY archived, sort, id' : 'SELECT * FROM products WHERE archived = 0 ORDER BY sort, id').all()).results;
@@ -118,7 +124,8 @@ export async function getCatalog(env, { todas = false } = {}) {
       id: p.id, name: p.name, title: p.title, price: p.price, active: !!p.active, stock: s,
       color: p.color || '', descr: p.descr || '', material: p.material || MATERIAL_INICIAL,
       theme: TEMAS[p.theme] ? p.theme : 'eggplant', archived: !!p.archived,
-      img: { gancho: p.img_gancho || '', frente: p.img_frente || '', espalda: p.img_espalda || '', correo: p.img_correo || '' }
+      img: { gancho: p.img_gancho || '', frente: p.img_frente || '', espalda: p.img_espalda || '', correo: p.img_correo || '' },
+      guia: leerGuia(p.guia)
     };
   });
 }
