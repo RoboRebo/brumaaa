@@ -31,8 +31,9 @@ export const now = () => Date.now();
 
 export function str(v, { min = 0, max = 200, name = 'Campo' } = {}) {
   const s = typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '';
-  if (s.length < min) throw new HttpError(400, name + (min > 1 ? ' es obligatorio' : ' es obligatorio'));
-  if (s.length > max) throw new HttpError(400, name + ' es demasiado largo');
+  const n = name.charAt(0).toLowerCase() + name.slice(1);
+  if (s.length < min) throw new HttpError(400, 'Completa ' + n);
+  if (s.length > max) throw new HttpError(400, 'Hay demasiados caracteres en ' + n);
   return s;
 }
 

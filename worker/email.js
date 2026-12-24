@@ -52,9 +52,10 @@ const metodo = (o) => (o.method === 'transferencia' ? 'Transferencia bancaria' :
 const boton = (href, txt) => `<p style="margin:24px 0 0"><a href="${esc(href)}" style="display:inline-block;background:#643A4C;color:#DED7C8;text-decoration:none;padding:12px 22px;border-radius:999px;font-size:14px;letter-spacing:.08em">${esc(txt)}</a></p>`;
 
 export function clienteConfirmado(o, link) {
+  const prep = o.status === 'preparando';
   return {
-    subject: `Tu pedido ${o.id} está confirmado`,
-    html: layout('¡Gracias por tu compra!', `<p style="margin:0 0 16px;line-height:1.5">Recibimos tu pago y ya estamos preparando tu pedido <b>${esc(o.id)}</b>. Te avisaremos cuando salga.</p>${itemsTable(o)}${addressBlock(o)}<p style="margin:16px 0 0;font-size:14px">Pago: ${metodo(o)}</p>${boton(link, 'VER MI PEDIDO')}`)
+    subject: prep ? `Tu pedido ${o.id} está confirmado y en preparación` : `Tu pedido ${o.id} está confirmado`,
+    html: layout('¡Gracias por tu compra!', `<p style="margin:0 0 16px;line-height:1.5">${o.method === 'transferencia' ? 'Recibimos tu transferencia' : 'Recibimos tu pago'} y ${prep ? 'tu pedido' : 'ya estamos preparando tu pedido'} <b>${esc(o.id)}</b>${prep ? ' ya está en preparación' : ''}. Te avisaremos cuando salga.</p>${itemsTable(o)}${addressBlock(o)}<p style="margin:16px 0 0;font-size:14px">Pago: ${metodo(o)}</p>${boton(link, 'VER MI PEDIDO')}`)
   };
 }
 
@@ -97,7 +98,7 @@ export function clienteEstado(o, link) {
   };
   return {
     subject: `Tu pedido ${o.id}: ${ESTADOS[o.status] || o.status}`,
-    html: layout(ESTADOS[o.status] || 'Actualización de tu pedido', `<p style="margin:0 0 16px;line-height:1.5">${esc(textos[o.status] || 'Hay una actualización en tu pedido.')} (Pedido <b>${esc(o.id)}</b>)</p>${extra}${itemsTable(o)}${boton(link, 'VER MI PEDIDO')}`)
+    html: layout(ESTADOS[o.status] || 'Actualización de tu pedido', `<p style="margin:0 0 16px;line-height:1.5">${esc(textos[o.status] || 'Hay una actualización en tu pedido.')} (Pedido <b>${esc(o.id)}</b>)</p>${extra}${itemsTable(o)}${addressBlock(o)}<p style="margin:16px 0 0;font-size:14px">Pago: ${metodo(o)}</p>${boton(link, 'VER MI PEDIDO')}`)
   };
 }
 

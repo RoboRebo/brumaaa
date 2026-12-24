@@ -124,7 +124,16 @@ export async function cancelOrder(env, o, note) {
 }
 
 // Marca como pagado una sola vez y manda los dos correos
-export async function markPaid(env, ctx, o, site, { paymentId, note } = {}) {
+export async function sendPaidEmails(env, ctx, pagado, site) {
+  const m1 = mail.clienteConfirmado(pagado, orderLink(site, pagado));
+  const m2 = mail.negocioPagado(pagado, adminLink(site, pagado));
+  ctx.waitUntil(Promise.all([
+    mail.sendEmail(env, { to: pagado.email, ...m1, replyTo: mail.businessEmail(env) }),
+    mail.sendEmail(env, { to: mail.businessEmail(env), ...m2, replyTo: pagado.email })
+  ]));
+}
+
+export async function markPaid(env, ctx, o, site, { paymentId, note, silent } = {}) {
   const t = now();
   const r = await env.DB.prepare("UPDATE orders SET status = 'pagado', paid_at = ?, updated_at = ?, mp_payment_id = COALESCE(?, mp_payment_id), stock_reserved = 1 WHERE id = ? AND status IN ('pendiente_pago', 'cancelado')")
     .bind(t, t, paymentId ? String(paymentId) : null, o.id).run();
@@ -134,13 +143,7 @@ export async function markPaid(env, ctx, o, site, { paymentId, note } = {}) {
     await env.DB.batch(o.items.map((it) => env.DB.prepare('UPDATE stock SET qty = qty - ? WHERE product_id = ? AND size = ?').bind(it.qty, it.id, it.size)));
   }
   await addEvent(env, o.id, 'pagado', note || (o.method === 'transferencia' ? 'Transferencia recibida.' : 'Pago aprobado por Mercado Pago.'));
-  const pagado = await loadOrder(env, o.id);
-  const m1 = mail.clienteConfirmado(pagado, orderLink(site, pagado));
-  const m2 = mail.negocioPagado(pagado, adminLink(site, pagado));
-  ctx.waitUntil(Promise.all([
-    mail.sendEmail(env, { to: pagado.email, ...m1, replyTo: mail.businessEmail(env) }),
-    mail.sendEmail(env, { to: mail.businessEmail(env), ...m2, replyTo: pagado.email })
-  ]));
+  if (!silent) await sendPaidEmails(env, ctx, await loadOrder(env, o.id), site);
   return true;
 }
 
@@ -188,8 +191,20 @@ export async function adminUpdate(env, ctx, o, body, site) {
   const nuevo = body.status;
   if (nuevo && nuevo !== o.status) {
     if (!FLUJO.includes(nuevo)) throw new HttpError(400, 'Estado no válido');
-    if (nuevo === 'pagado' && o.status === 'pendiente_pago') {
-      await markPaid(env, ctx, o, site, { note: o.method === 'transferencia' ? 'Transferencia confirmada por brumaaa.' : 'Pago confirmado por brumaaa.' });
+    // Confirmar el pago desde administración: al elegir "Pago confirmado" o directo "En preparación"
+    let confirmado = false;
+    if ((nuevo === 'pagado' || nuevo === 'preparando') && o.status === 'pendiente_pago') {
+      const nota = o.method === 'transferencia' ? 'Transferencia confirmada por brumaaa.' : 'Pago confirmado por brumaaa.';
+      if (nuevo === 'pagado') {
+        await markPaid(env, ctx, o, site, { note: nota });
+      } else {
+        // Se manda un solo correo de confirmación (con detalles) ya en preparación
+        await markPaid(env, ctx, o, site, { note: nota, silent: true });
+        await env.DB.prepare("UPDATE orders SET status = 'preparando', updated_at = ? WHERE id = ? AND status = 'pagado'").bind(now(), o.id).run();
+        await addEvent(env, o.id, 'preparando', body.note ? String(body.note).slice(0, 300) : null);
+        await sendPaidEmails(env, ctx, await loadOrder(env, o.id), site);
+      }
+      confirmado = true;
     } else if (nuevo === 'cancelado') {
       await cancelOrder(env, o, body.note ? String(body.note).slice(0, 300) : 'Cancelado por brumaaa.');
     } else if (nuevo === 'pendiente_pago') {
@@ -200,7 +215,13 @@ export async function adminUpdate(env, ctx, o, body, site) {
       await addEvent(env, o.id, nuevo, body.note ? String(body.note).slice(0, 300) : null);
     }
     const act = await loadOrder(env, o.id);
-    if (body.notify !== false && ['preparando', 'enviado', 'entregado', 'cancelado'].includes(act.status)) {
+    if (confirmado) {
+      // los correos de confirmación ya salieron
+    } else if (act.status === 'preparando' && act.method === 'transferencia') {
+      // En transferencias, "En preparación" manda el correo de confirmación con todos los detalles
+      const m = mail.clienteConfirmado(act, orderLink(site, act));
+      ctx.waitUntil(mail.sendEmail(env, { to: act.email, ...m, replyTo: mail.businessEmail(env) }));
+    } else if (body.notify !== false && ['preparando', 'enviado', 'entregado', 'cancelado'].includes(act.status)) {
       const m = mail.clienteEstado(act, orderLink(site, act));
       ctx.waitUntil(mail.sendEmail(env, { to: act.email, ...m, replyTo: mail.businessEmail(env) }));
     }

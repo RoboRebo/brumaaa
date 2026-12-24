@@ -172,7 +172,7 @@
         }, function (er) { b.disabled = false; msg.textContent = ''; msg.appendChild(h('p', { class: 'td-err', role: 'alert', text: er.message })); });
     } },
       h('h3', { class: 'td-h3', text: 'Actualizar' }),
-      field('Estado', status, o.status === 'pendiente_pago' && o.method === 'transferencia' ? 'Cuando recibas la transferencia elige “Pago confirmado”: se manda la confirmación al cliente.' : null),
+      field('Estado', status, o.status === 'pendiente_pago' && o.method === 'transferencia' ? 'Cuando recibas la transferencia elige “Pago confirmado” o “En preparación”: se manda al cliente la confirmación con los detalles del pedido.' : null),
       h('div', { class: 'td-grid' }, field('Paquetería', carrier), field('Número de guía', guia)),
       field('Nota para el cliente (opcional)', nota),
       field('Nota interna', interna, 'Solo la ve brumaaa'),
