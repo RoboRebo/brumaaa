@@ -1,4 +1,6 @@
 /* brumaaa · ventana de compra y cuenta (solo colores de la paleta Pantone) */
+/* La tienda solo tiene versión clara: el navegador no debe oscurecer los colores */
+:root{color-scheme:only light}
 .td{border:0;padding:0;margin:auto;width:min(560px,calc(100% - 24px));max-height:min(92vh,900px);max-height:min(92svh,900px);border-radius:20px;background:#DED7C8;color:#352B30;box-shadow:0 30px 80px rgba(53,43,48,.45);font-family:'Jost',sans-serif}
 .td::backdrop{background:rgba(53,43,48,.55);backdrop-filter:blur(3px)}
 .td[open]{animation:tdIn .28s cubic-bezier(.2,.8,.2,1)}
