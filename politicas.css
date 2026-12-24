@@ -26,3 +26,11 @@ a:hover,a:focus-visible{text-decoration-color:currentColor}
 .pl-foot div{max-width:1312px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 32px}
 .pl-foot a{color:inherit;text-transform:none;letter-spacing:.06em;text-decoration-color:rgba(222,215,200,.4)}
 @media (max-width:520px){body{font-size:16px}.pl-lead{font-size:17px}.pl-top img{height:28px}}
+/* Guía de tallas */
+.pl-tabla{overflow-x:auto;margin:8px 0 32px;border-radius:16px;border:1px solid rgba(97,63,76,.25)}
+.pl-tabla table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.pl-tabla th,.pl-tabla td{padding:14px 18px;text-align:left;border-bottom:1px solid rgba(97,63,76,.18)}
+.pl-tabla tbody tr:last-child th,.pl-tabla tbody tr:last-child td{border-bottom:0}
+.pl-tabla thead th{background:rgba(175,146,148,.22);font:500 12px 'Jost',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#613F4C;vertical-align:bottom}
+.pl-tabla tbody th{font-weight:600;letter-spacing:.08em}
+@media (max-width:520px){.pl-tabla th,.pl-tabla td{padding:12px 12px}}

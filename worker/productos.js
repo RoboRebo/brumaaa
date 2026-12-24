@@ -195,19 +195,27 @@ export function catalogoPublico(lista) {
   }));
 }
 
-// Mete el catálogo dentro de la página para que las playeras se vean desde el primer momento
-export async function paginaConCatalogo(env, request) {
+// JSON que se puede meter en una etiqueta <script> sin que el texto la cierre
+export function jsonEnScript(v) {
+  return JSON.stringify(v).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+}
+
+// Mete el catálogo dentro de la página para que las playeras se vean desde el primer momento.
+// extra: más cambios a la página, como [selector, manejador] de HTMLRewriter.
+export async function paginaConCatalogo(env, request, extra = []) {
   const res = await env.ASSETS.fetch(request);
   const tipo = res.headers.get('Content-Type') || '';
   if (!res.ok || !tipo.includes('text/html')) return res;
-  let datos;
-  try { datos = catalogoPublico(await getCatalog(env)); } catch (e) { return res; }
-  if (!datos.length) return res;
-  // Evita que el texto pueda cerrar la etiqueta <script>
-  const texto = JSON.stringify(datos).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  const out = new HTMLRewriter()
-    .on('script#catalogo-inicial', { element(el) { el.setInnerContent(texto, { html: true }); } })
-    .transform(res);
+  let datos = null;
+  try { datos = catalogoPublico(await getCatalog(env)); } catch (e) { datos = null; }
+  if (!(datos && datos.length) && !extra.length) return res;
+  const rw = new HTMLRewriter();
+  if (datos && datos.length) {
+    const texto = jsonEnScript(datos);
+    rw.on('script#catalogo-inicial', { element(el) { el.setInnerContent(texto, { html: true }); } });
+  }
+  for (const [sel, manejador] of extra) rw.on(sel, manejador);
+  const out = rw.transform(res);
   const h = new Headers(out.headers);
   h.set('Cache-Control', 'no-cache');
   return new Response(out.body, { status: out.status, headers: h });

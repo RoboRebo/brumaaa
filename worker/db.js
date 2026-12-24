@@ -15,7 +15,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS order_events (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL, at INTEGER NOT NULL, status TEXT NOT NULL, note TEXT)`,
   `CREATE INDEX IF NOT EXISTS order_events_order ON order_events (order_id, at)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, bytes INTEGER NOT NULL, created_at INTEGER NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, bytes INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS paginas (slug TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)`
 ];
 
 // Columnas que se agregaron después (para el editor de playeras). Si ya existen, se ignora el error.

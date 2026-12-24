@@ -7,6 +7,19 @@
 <meta name="supported-color-schemes" content="light">
 <meta name="darkreader-lock">
 <title>brumaaa</title>
+<meta name="description" content="crecer nunca será razón para dejar de hacer las cosas bien">
+<link rel="canonical" href="https://brumaaa.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="brumaaa">
+<meta property="og:locale" content="es_MX">
+<meta property="og:title" content="brumaaa">
+<meta property="og:description" content="crecer nunca será razón para dejar de hacer las cosas bien">
+<meta property="og:url" content="https://brumaaa.com/">
+<meta property="og:image" content="https://brumaaa.com/img/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="El logo de brumaaa junto a sus playeras colgadas en un riel">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -161,6 +174,33 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 .specs dd{margin:0;font:400 16px/1.35 'Jost',sans-serif}
 .sizes{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .sizes .lbl{margin-right:8px}
+.b-guia{align-self:flex-start;min-height:44px;margin:-10px 0 -6px;padding:0;border:0;background:none;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:5px}
+.b-guia:hover,.b-guia:focus-visible{text-decoration-color:currentColor}
+.b-guia[hidden]{display:none}
+/* Guía de tallas (ventana) */
+#guia{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);margin:auto;padding:0;border:0;border-radius:24px;background:#DED7C8;color:#352B30;box-shadow:0 24px 60px rgba(53,43,48,.4);overflow:auto}
+#guia::backdrop{background:rgba(53,43,48,.55);backdrop-filter:blur(3px)}
+#guia[open]{animation:guiaIn .3s ease both}
+@keyframes guiaIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.g-in{padding:26px clamp(20px,5vw,34px) 30px}
+.g-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.g-head h2{margin:0;font:400 30px/1.1 'Federo',serif;color:#643A4C}
+.g-x{width:44px;height:44px;flex:none;border:1px solid rgba(53,43,48,.3);border-radius:50%;background:transparent;color:#352B30;font-size:22px;line-height:1;cursor:pointer}
+.g-x:hover{background:rgba(175,146,148,.25)}
+#guiaBody{font:400 15px/1.6 'Jost',sans-serif}
+#guiaBody p{margin:0 0 12px}
+#guiaBody h2{margin:20px 0 6px;font:400 20px/1.25 'Federo',serif;color:#643A4C}
+#guiaBody ul{margin:0 0 12px;padding-left:20px}
+#guiaBody a{color:#643A4C;text-underline-offset:3px}
+#guiaBody .g-intro{font-size:16px}
+#guiaBody .pl-tabla{overflow-x:auto;margin:6px 0 16px}
+#guiaBody table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#guiaBody th,#guiaBody td{padding:11px 10px;text-align:left;border-bottom:1px solid rgba(97,63,76,.22)}
+#guiaBody thead th{font:500 11px 'Jost',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#613F4C;vertical-align:bottom}
+#guiaBody tbody th{font:600 14px 'Jost',sans-serif;letter-spacing:.08em}
+#guiaBody tr.is-cur{background:rgba(175,146,148,.3)}
+#guiaBody tr.is-cur th{box-shadow:inset 3px 0 0 #643A4C}
+@media (max-width:520px){#guiaBody th,#guiaBody td{padding:10px 8px}#guiaBody thead th{letter-spacing:.1em}}
 
 /* ===== Botones (relieve 3D) ===== */
 .b-primary{min-height:54px;border:0;border-radius:999px;background:var(--btn-bg);color:var(--btn-ink);font:600 13px 'Jost',sans-serif;letter-spacing:.22em;text-transform:uppercase;cursor:pointer;position:relative;overflow:hidden;isolation:isolate;box-shadow:0 6px 0 var(--btn-edge),0 14px 26px rgba(53,43,48,.3),inset 0 1px 0 rgba(222,215,200,.22);transition:transform .15s ease,box-shadow .3s ease,letter-spacing .8s ease}
@@ -387,6 +427,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 <button type="button" class="b-size" data-size="L" aria-pressed="false">L</button>
 <button type="button" class="b-size" data-size="XL" aria-pressed="false">XL</button>
 </div>
+<button type="button" class="b-guia lbl" id="openGuia" aria-haspopup="dialog" hidden>Guía de tallas</button>
 <button type="button" class="b-primary" id="add">Agregar a la bolsa · $649</button>
 <p class="stock-note" id="stockNote" role="status" hidden></p>
 <div class="nav-row">
@@ -399,7 +440,15 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 </div>
 
 <!-- El servidor llena esto con las playeras del panel (si no, se usan las de abajo) -->
+<dialog id="guia" aria-labelledby="guiaTitulo">
+<div class="g-in">
+<div class="g-head"><h2 id="guiaTitulo">Guía de tallas</h2><button type="button" class="g-x" id="closeGuia" aria-label="Cerrar la guía de tallas">×</button></div>
+<div id="guiaBody"></div>
+</div>
+</dialog>
+<template id="guia-tallas"></template>
 <script id="catalogo-inicial" type="application/json"></script>
+<script id="sitio-inicial" type="application/json"></script>
 <script>
 (function () {
   'use strict';
@@ -731,6 +780,27 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
       set({ cart: fixed });
     }
   };
+  // Guía de tallas: se muestra solo si ya la llenaste en el panel
+  (function () {
+    var tpl = document.getElementById('guia-tallas'), dlg = $('#guia'), btn = $('#openGuia');
+    if (!tpl || !tpl.content || !tpl.content.querySelector('table') || !dlg.showModal) return;
+    btn.hidden = false;
+    btn.addEventListener('click', function () {
+      var body = $('#guiaBody');
+      body.textContent = '';
+      body.appendChild(tpl.content.cloneNode(true));
+      $$('#guiaBody tbody tr').forEach(function (tr) {
+        var th = tr.querySelector('th');
+        if (th && th.textContent === st.size) tr.classList.add('is-cur');
+      });
+      dlg.showModal();
+    });
+    $('#closeGuia').addEventListener('click', function () { dlg.close(); });
+    // Esc cierra solo la guía, no los detalles de la playera
+    dlg.addEventListener('keydown', function (e) { if (e.key === 'Escape') e.stopPropagation(); });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', function () { btn.focus(); });
+  })();
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (st.cartOpen) { set({ cartOpen: false }); $('#cartBtn').focus(); }

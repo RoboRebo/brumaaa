@@ -1,7 +1,8 @@
 // Worker de brumaaa: sirve la página (archivos estáticos) y la API de la tienda (/api/*)
 // Secretos en Cloudflare: MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET (opcional), RESEND_API_KEY, ADMIN_SETUP_CODE
 // Variables en wrangler.jsonc: ADMIN_EMAILS, NEGOCIO_EMAIL, MAIL_FROM (opcional), SITE_URL (opcional)
-import { adminPlayeras, subirFoto, servirFoto, catalogoPublico, paginaConCatalogo } from './productos.js';
+import { adminPlayeras, subirFoto, servirFoto, catalogoPublico, paginaConCatalogo, jsonEnScript } from './productos.js';
+import { adminTextos, servirPagina, sitioParaTienda, RUTAS_PAGINAS } from './paginas.js';
 import { costoEnvio } from './envio.js';
 import { HttpError, json, readJson, now, email as vEmail, str, address, siteUrl, randomToken, sha256hex, TALLAS, ESTADOS } from './util.js';
 import { ensureDb, getCatalog, getSettings, saveSettings, expireStale } from './db.js';
@@ -200,6 +201,10 @@ async function api(request, env, ctx, url) {
       const r = await adminPlayeras(env, request, p, m, readJson);
       if (r) return r;
     }
+    if (p.startsWith('/api/admin/textos')) {
+      const r = await adminTextos(env, request, p, m, readJson);
+      if (r) return r;
+    }
     if (p === '/api/admin/inventario' && m === 'GET') return json(200, { productos: await getCatalog(env) });
     if (p === '/api/admin/inventario' && m === 'PUT') {
       const b = await readJson(request);
@@ -251,9 +256,28 @@ export default {
       }
     }
     // La página principal lleva el catálogo adentro (playeras, fotos y fondos que se editan en el panel)
-    if ((url.pathname === '/' || url.pathname === '/index.html') && (request.method === 'GET' || request.method === 'HEAD')) {
-      try { await ensureDb(env); return await paginaConCatalogo(env, request); }
-      catch (e) { console.error('No se pudo armar la página con el catálogo', e && e.message); }
+    const lectura = request.method === 'GET' || request.method === 'HEAD';
+    if ((url.pathname === '/' || url.pathname === '/index.html') && lectura) {
+      try {
+        await ensureDb(env);
+        let extra = [];
+        try {
+          const s = await sitioParaTienda(env);
+          const datos = jsonEnScript({ paginas: s.paginas });
+          extra = [
+            ['script#sitio-inicial', { element(el) { el.setInnerContent(datos, { html: true }); } }],
+            ['span.ft-pol', { element(el) { el.setInnerContent(s.pie, { html: true }); } }],
+            ['template#guia-tallas', { element(el) { el.setInnerContent(s.guia, { html: true }); } }]
+          ];
+        } catch (e) { console.error('No se pudieron leer los textos', e && e.message); }
+        return await paginaConCatalogo(env, request, extra);
+      } catch (e) { console.error('No se pudo armar la página con el catálogo', e && e.message); }
+    }
+    // Políticas, avisos y guía de tallas (se editan en el panel)
+    if (lectura && RUTAS_PAGINAS.includes(url.pathname)) {
+      try { await ensureDb(env); } catch (e) { console.error('Base de datos no disponible', e && e.message); }
+      const r = await servirPagina(env, request, url.pathname);
+      if (r) return request.method === 'HEAD' ? new Response(null, { status: r.status, headers: r.headers }) : r;
     }
     // Todo lo demás es la página: admin.html, img/, etc.
     return env.ASSETS.fetch(request);

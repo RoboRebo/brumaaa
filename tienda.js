@@ -314,13 +314,26 @@
         h('p', { class: 'td-lbl', text: 'Pago' }),
         h('p', { class: 'td-strong', text: 'Mercado Pago' }),
         h('p', { class: 'td-hint', text: 'Tarjeta de crédito o débito, saldo en Mercado Pago u OXXO. Te llevaremos a Mercado Pago para pagar de forma segura.' })),
-      h('p', { class: 'td-hint td-pol' }, 'Consulta nuestra ',
-        h('a', { href: 'envios.html', target: '_blank', rel: 'noopener' }, 'Política de envíos'), ' y nuestra ',
-        h('a', { href: 'cambios-y-devoluciones.html', target: '_blank', rel: 'noopener' }, 'Política de cambios y devoluciones'), '.'),
+      politicas(),
       errorBox(),
       h('div', { class: 'td-nav' },
         h('button', { type: 'button', class: 'td-secondary', onclick: function () { S.step = 1; draw(); }, disabled: S.busy }, 'Atrás'),
         primary(S.busy ? 'Abriendo Mercado Pago…' : 'Pagar con Mercado Pago', { disabled: S.busy }))));
+  }
+
+  // Enlaces a las políticas publicadas (se editan en el panel)
+  function politicas() {
+    var l = null;
+    try { var d = JSON.parse((document.getElementById('sitio-inicial') || {}).textContent || 'null'); if (d && Array.isArray(d.paginas)) l = d.paginas; } catch (e) { l = null; }
+    l = (l || [{ slug: 'envios', nombre: 'Política de envíos', url: 'envios.html' }, { slug: 'cambios', nombre: 'Política de cambios y devoluciones', url: 'cambios-y-devoluciones.html' }])
+      .filter(function (x) { return x.slug !== 'tallas' && typeof x.url === 'string' && /^[a-z-]+\.html$/.test(x.url); });
+    if (!l.length) return null;
+    var link = function (x) { return h('a', { href: x.url, target: '_blank', rel: 'noopener', text: x.nombre }); };
+    if (l.length === 2 && l[0].slug === 'envios' && l[1].slug === 'cambios') return h('p', { class: 'td-hint td-pol' }, 'Consulta nuestra ', link(l[0]), ' y nuestra ', link(l[1]), '.');
+    var p = h('p', { class: 'td-hint td-pol' }, 'Consulta: ');
+    l.forEach(function (x, i) { if (i) p.appendChild(document.createTextNode(' · ')); p.appendChild(link(x)); });
+    p.appendChild(document.createTextNode('.'));
+    return p;
   }
 
   function placeOrder() {

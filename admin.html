@@ -127,7 +127,7 @@ main{max-width:1200px;margin:0 auto;padding:24px max(16px,3vw) 60px}
 .pe-prev-name{position:relative;font:400 28px 'Federo',serif}
 .pe-prev-meta{position:relative;font:500 12px 'Jost',sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
 @media (max-width:900px){
-  .pe-layout{grid-template-columns:1fr}
+  .pe-layout{grid-template-columns:minmax(0,1fr)}
   .pe-side{position:static;order:-1;max-width:360px}
 }
 @media (max-width:640px){
@@ -143,6 +143,65 @@ main{max-width:1200px;margin:0 auto;padding:24px max(16px,3vw) 60px}
   .pe-edit{flex-basis:100%}
   .pe-add{width:100%}
 }
+
+/* ---------- Textos (políticas, avisos, guía de tallas) ---------- */
+.ad-tabs{max-width:760px}
+.tx-list{display:flex;flex-direction:column;gap:10px;margin:16px 0 28px}
+.tx-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 20px;border-radius:20px;background:rgba(222,215,200,.7);border:1px solid rgba(53,43,48,.15)}
+.tx-info{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.tx-name{font:400 22px 'Federo',serif;color:#643A4C}
+.tx-st.is-on{background:#643A4C;color:#DED7C8}
+.tx-st.is-empty{background:transparent;border:1px dashed rgba(97,63,76,.5);color:#613F4C}
+.tx-acts{display:flex;align-items:center;gap:16px}
+.tx-acts .td-secondary{min-height:44px;padding:0 24px}
+.tx-guia{padding:18px 20px;border-radius:20px;border:1px dashed rgba(97,63,76,.45);display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-bottom:8px}
+.tx-guia p{margin:0}
+.tx-guia ul{margin:0;padding-left:20px;font-size:15px;line-height:1.6}
+.tx-guia li::marker{color:#AF9294}
+.tx-bar{display:flex;gap:8px;flex-wrap:wrap}
+.tx-b{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(53,43,48,.3);background:transparent;color:#352B30;font:500 13px 'Jost',sans-serif;cursor:pointer}
+.tx-b:hover{background:rgba(175,146,148,.25)}
+.tx-bold{font-weight:600}
+.tx-area{min-height:280px;font:400 15px/1.6 'Jost',sans-serif;resize:vertical}
+.tx-legend b{font-weight:600;color:#352B30}
+.pe-form,.pe-sec,.tx-side{min-width:0}
+.tx-tabla{overflow-x:auto;max-width:100%}
+.tx-tabla table{border-collapse:separate;border-spacing:6px;margin:0 -6px}
+.tx-tabla th{font:600 13px 'Jost',sans-serif;letter-spacing:.08em;text-align:left;color:#613F4C;padding:0 4px}
+.tx-tabla td .td-in,.tx-tabla th .td-in{min-width:96px}
+.tx-tabla tbody th{width:44px}
+.tx-col{display:flex;gap:4px;align-items:center}
+.tx-x{width:36px;height:36px;flex:none;border-radius:50%;border:1px solid rgba(53,43,48,.3);background:transparent;color:#352B30;font-size:18px;line-height:1;cursor:pointer}
+.tx-x:hover{background:rgba(175,146,148,.25)}
+.tx-tabla-acts{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-top:10px}
+.tx-tabla-acts .td-secondary{min-height:44px;padding:0 20px}
+.tx-u{display:flex;flex-direction:column;gap:6px}
+.tx-unidad{width:110px}
+.tx-side{max-height:calc(100vh - 110px);overflow:auto}
+.tx-prev{padding:26px 26px 18px;border-radius:24px;background:#DED7C8;border:1px solid rgba(97,63,76,.25);color:#352B30;font:400 15px/1.65 'Jost',sans-serif;overflow-wrap:anywhere}
+.tx-prev .pl-kicker{margin:0 0 8px;font:500 11px 'Jost',sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#613F4C}
+.tx-prev h1{margin:0 0 16px;font:400 30px/1.1 'Federo',serif;color:#643A4C}
+.tx-prev h2{margin:24px 0 6px;font:400 20px/1.25 'Federo',serif;color:#643A4C}
+.tx-prev p{margin:0 0 12px}
+.tx-prev .pl-lead{font-size:16px}
+.tx-prev ul{margin:0 0 12px;padding-left:20px}
+.tx-prev li{margin:0 0 6px}
+.tx-prev li::marker{color:#AF9294}
+.tx-prev a{color:#643A4C;text-underline-offset:3px}
+.tx-prev strong{font-weight:600}
+.tx-prev .pl-tabla{overflow-x:auto;margin:4px 0 18px;border-radius:14px;border:1px solid rgba(97,63,76,.25)}
+.tx-prev table{width:100%;border-collapse:collapse;font-size:14px}
+.tx-prev th,.tx-prev td{padding:9px 12px;text-align:left;border-bottom:1px solid rgba(97,63,76,.18)}
+.tx-prev thead th{background:rgba(175,146,148,.22);font:500 10px 'Jost',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#613F4C}
+.tx-vacio{opacity:.7}
+.tx-prev th:first-child,#guiaBody th:first-child{white-space:nowrap}
+@media (max-width:900px){.tx-side{max-height:none;max-width:none}}
+@media (max-width:640px){
+  .tx-row{padding:14px 16px}
+  .tx-acts{width:100%;justify-content:space-between}
+  .tx-name{font-size:20px}
+  .ad-tabs button{padding-left:6px;padding-right:6px}
+}
 </style>
 </head>
 <body>
@@ -151,7 +210,9 @@ main{max-width:1200px;margin:0 auto;padding:24px max(16px,3vw) 60px}
 <div class="ad-who" id="who"></div>
 </header>
 <main id="app"><p class="td-hint">Cargando…</p></main>
+<script type="module">import { textoAHtml } from "./formato.js"; window.brumaaaFormato = textoAHtml;</script>
 <script src="admin-playeras.js" defer></script>
+<script src="admin-textos.js" defer></script>
 <script src="admin.js" defer></script>
 </body>
 </html>
