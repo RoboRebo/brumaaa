@@ -14,6 +14,12 @@ async function mp(env, path, init = {}) {
   return data;
 }
 
+// Hora del centro de México (UTC-6, sin horario de verano desde 2022)
+export function fechaMx(ms) {
+  const d = new Date(ms - 6 * 3600 * 1000);
+  return d.toISOString().replace('Z', '-06:00');
+}
+
 export async function createPreference(env, order, site) {
   const back = site + '/?pedido=' + encodeURIComponent(order.id) + '&t=' + encodeURIComponent(order.access_token);
   const items = order.items.map((it) => ({
@@ -31,8 +37,12 @@ export async function createPreference(env, order, site) {
       back_urls: { success: back, pending: back, failure: back },
       auto_return: 'approved',
       statement_descriptor: 'BRUMAAA',
+      // Vigencia de la liga de pago (formato de Mercado Pago: aaaa-MM-ddTHH:mm:ss.sss-06:00)
       expires: true,
-      date_of_expiration: new Date(order.expires_at).toISOString()
+      expiration_date_from: fechaMx(Date.now() - 60 * 1000),
+      expiration_date_to: fechaMx(order.expires_at),
+      // Vencimiento de pagos en efectivo (OXXO) al mismo tiempo que el pedido
+      date_of_expiration: fechaMx(order.expires_at)
     })
   });
   if (!data.init_point) throw new Error('Mercado Pago no devolvió la liga de pago');

@@ -147,8 +147,16 @@ export async function markPaid(env, ctx, o, site, { paymentId, note, silent } = 
     .bind(t, t, paymentId ? String(paymentId) : null, o.id).run();
   if (r.meta.changes !== 1) return false;
   // Si se había cancelado (por ejemplo, venció) y luego llegó el pago, se vuelve a apartar el inventario
+  // Si en ese tiempo ya se vendieron, el inventario queda en 0 y se deja un aviso en el pedido para brumaaa
+  let faltantes = [];
   if (o.status === 'cancelado' && !o.stock_reserved) {
-    await env.DB.batch(o.items.map((it) => env.DB.prepare('UPDATE stock SET qty = qty - ? WHERE product_id = ? AND size = ?').bind(it.qty, it.id, it.size)));
+    const res = await env.DB.batch(o.items.map((it) => env.DB.prepare('UPDATE stock SET qty = qty - ? WHERE product_id = ? AND size = ? AND qty >= ?').bind(it.qty, it.id, it.size, it.qty)));
+    faltantes = o.items.filter((_, i) => !res[i].meta || res[i].meta.changes !== 1);
+    if (faltantes.length) {
+      await env.DB.batch(faltantes.map((it) => env.DB.prepare('UPDATE stock SET qty = 0 WHERE product_id = ? AND size = ?').bind(it.id, it.size)));
+      const aviso = 'Atención: el pago llegó después de que el pedido venció y ya no había piezas suficientes de ' + faltantes.map((it) => it.name + ' talla ' + it.size).join(', ') + '. Revisa el inventario o contacta al cliente.';
+      await env.DB.prepare("UPDATE orders SET admin_note = TRIM(COALESCE(admin_note, '') || ' ' || ?) WHERE id = ?").bind(aviso, o.id).run();
+    }
   }
   await addEvent(env, o.id, 'pagado', note || (o.method === 'transferencia' ? 'Transferencia recibida.' : 'Pago aprobado por Mercado Pago.'));
   if (!silent) await sendPaidEmails(env, ctx, await loadOrder(env, o.id), site);

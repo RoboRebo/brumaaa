@@ -133,7 +133,8 @@ async function api(request, env, ctx, url) {
     const u = await auth.getUser(env, request);
     let o = await orders.loadOrder(env, mm[1]);
     if (!(await orders.canView(env, o, u, url.searchParams.get('t')))) throw new HttpError(404, 'No encontramos ese pedido');
-    if (o.status === 'pendiente_pago' && o.method === 'mercadopago') o = await orders.verifyMp(env, ctx, o, site);
+    // Pedido con Mercado Pago sin pago registrado (o vencido): se consulta si ya llegó el pago
+    if ((o.status === 'pendiente_pago' || o.status === 'cancelado') && o.method === 'mercadopago') o = await orders.verifyMp(env, ctx, o, site);
     return json(200, { pedido: await orders.publicOrder(env, o) });
   }
   // Volver a intentar el pago de un pedido pendiente en Mercado Pago
