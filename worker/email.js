@@ -82,6 +82,13 @@ ${cliente ? `<p style="margin:10px 0 0;font:400 12px/1.6 ${SANS};color:${C.malva
 
 const p = (html, extra = '') => `<p style="margin:0 0 16px;font:400 16px/1.6 ${SANS};color:${C.negro};${extra}">${html}</p>`;
 
+// Enlace de rastreo de FedEx cuando la paquetería es FedEx y hay número de guía
+function fedexLink(o) {
+  const num = String(o.tracking_number || '').replace(/\s+/g, '');
+  if (!/fedex/i.test(o.tracking_carrier || '') || !/^[A-Za-z0-9]{6,40}$/.test(num)) return '';
+  return 'https://www.fedex.com/fedextrack/?trknbr=' + encodeURIComponent(num);
+}
+
 function boton(href, txt) {
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 4px"><tr>
 <td style="background:${C.berenjena};border-radius:999px;box-shadow:0 4px 0 ${C.negro}">
@@ -203,6 +210,7 @@ export function clienteEstado(o, link) {
   const [kicker, title, texto] = textos[o.status] || [ESTADOS[o.status] || 'Actualización', 'Actualización de tu pedido', 'Hay una novedad en tu pedido.'];
   const guia = o.status === 'enviado' && (o.tracking_carrier || o.tracking_number)
     ? caja(`<span style="font:500 11px ${SANS};letter-spacing:2px;text-transform:uppercase;color:${C.malva}">Paquetería</span><br><span style="font:600 17px ${SANS}">${esc(o.tracking_carrier || '—')}</span><br><br><span style="font:500 11px ${SANS};letter-spacing:2px;text-transform:uppercase;color:${C.malva}">Número de guía</span><br><span style="font:600 17px ${SANS};word-break:break-all">${esc(o.tracking_number || '—')}</span>`)
+      + (fedexLink(o) ? boton(fedexLink(o), 'Rastrear en FedEx') : '')
     : '';
   return {
     subject: `Tu pedido ${o.id}: ${ESTADOS[o.status] || o.status}`,

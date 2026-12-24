@@ -153,7 +153,7 @@
       h('div', { class: 'td-line td-total' }, h('span', { text: 'Total' }), h('span', { text: fmt(o.total) }))));
 
     var status = h('select', { class: 'td-in', name: 'status' }, Object.keys(ESTADOS).map(function (k) { return h('option', { value: k, text: ESTADOS[k], selected: o.status === k }); }));
-    var carrier = h('input', { class: 'td-in', name: 'carrier', value: o.tracking_carrier || '', placeholder: 'Estafeta, DHL, FedEx…', maxlength: 80 });
+    var carrier = h('input', { class: 'td-in', name: 'carrier', value: o.tracking_carrier || 'FedEx', placeholder: 'FedEx', maxlength: 80 });
     var guia = h('input', { class: 'td-in', name: 'guia', value: o.tracking_number || '', maxlength: 80 });
     var nota = h('input', { class: 'td-in', name: 'nota', placeholder: 'Se muestra al cliente en el historial', maxlength: 300 });
     var interna = h('textarea', { class: 'td-in', name: 'interna', rows: 2, maxlength: 1000 });

@@ -96,3 +96,5 @@ select.td-in{appearance:auto}
 }
 
 .td-block{display:block;margin-top:2px;font-size:12px;max-width:34ch}
+.td-pol{margin:0}
+.td-pol a{color:#643A4C;text-decoration:underline;text-decoration-color:#AF9294;text-underline-offset:3px}
