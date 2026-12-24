@@ -103,9 +103,10 @@
     // ---------- Lista ----------
     function estado(p) {
       if (p.publicada) return ['Publicada', 'is-on'];
-      if (!p.datos.visible) return ['Oculta', ''];
+      if (!p.datos.visible) return [pendientes(p.datos) ? 'Borrador por completar · oculta' : 'Oculta', ''];
       return ['Sin contenido · no aparece en la tienda', 'is-empty'];
     }
+    function pendientes(d) { return ((d.titulo || '') + (d.intro || '') + (d.cuerpo || '')).split('[COMPLETAR').length - 1; }
     function pintarLista() {
       root.textContent = '';
       root.appendChild(h('div', { class: 'pe-head' },
@@ -182,6 +183,7 @@
           h('p', { class: 'td-strong', text: 'Qué suele incluir' }),
           h('ul', null, est.puntos.map(function (x) { return h('li', { text: x }); })),
           h('p', { class: 'td-hint', text: 'Es solo una guía para empezar. Al ser un texto legal, conviene que lo revise alguien que sepa del tema antes de publicarlo.' }),
+          pendientes(d) ? h('p', { class: 'td-hint', text: 'Este texto es un borrador. Llena los espacios marcados [COMPLETAR: …] con tus datos; mientras quede alguno, la página no se puede mostrar en la tienda.' }) : null,
           d.cuerpo.trim() ? null : h('button', { type: 'button', class: 'td-secondary', onclick: function (e) {
             cuerpo.value = est.plantilla; d.cuerpo = est.plantilla; cambio(); e.target.parentNode.removeChild(e.target); cuerpo.focus(); cuerpo.setSelectionRange(cuerpo.value.indexOf('\n\n') + 2, cuerpo.value.indexOf('\n\n') + 2);
           } }, 'Empezar con estos subtítulos'));

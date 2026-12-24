@@ -2,6 +2,7 @@
 // términos y condiciones, y la guía de tallas.
 import { textoAHtml, escaparHtml as esc } from '../formato.js';
 import { HttpError, json, now, TALLAS } from './util.js';
+import { BORRADORES, MARCA_PENDIENTE } from './borradores.js';
 
 const DOMINIO = 'https://brumaaa.com';
 export const FRASE = 'crecer nunca será razón para dejar de hacer las cosas bien';
@@ -20,8 +21,9 @@ export const PAGINAS = {
     desc: 'Cómo cuida brumaaa tus datos personales.' }
 };
 
-// Textos originales (los que ya estaban publicados). Privacidad y términos empiezan vacíos.
+// Textos originales: los que ya estaban publicados, y los borradores (ocultos) de privacidad y términos.
 const ORIGINALES = {
+  ...BORRADORES,
   envios: {
     titulo: 'Política de envíos',
     intro: 'En brumaaa trabajamos para que recibas tu pedido de manera segura y en el menor tiempo posible. A continuación, te compartimos las condiciones aplicables a nuestros envíos.',
@@ -149,6 +151,8 @@ function limpiar(slug, b) {
     cuerpo: texto(b.cuerpo, 40000, 'el contenido'),
     visible: !!b.visible
   };
+  if (x.visible && [x.titulo, x.intro, x.cuerpo].some((t) => t.includes(MARCA_PENDIENTE)))
+    throw new HttpError(400, 'Antes de mostrarla en la tienda, llena los espacios marcados [COMPLETAR: …], o desmarca “Mostrar en la tienda” para guardarla como borrador');
   if (PAGINAS[slug].tipo === 'tallas') Object.assign(x, limpiarTabla(b));
   return x;
 }
