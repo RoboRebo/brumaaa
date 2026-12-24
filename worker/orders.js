@@ -47,8 +47,9 @@ export const orderLink = (site, o) => site + '/?pedido=' + encodeURIComponent(o.
 export const adminLink = (site, o) => site + '/admin#' + encodeURIComponent(o.id);
 
 export async function createOrder(env, ctx, body, user, site) {
-  const metodo = body.metodo === 'transferencia' ? 'transferencia' : body.metodo === 'mercadopago' ? 'mercadopago' : null;
-  if (!metodo) throw new HttpError(400, 'Elige un método de pago');
+  // Solo Mercado Pago (las transferencias se quitaron; los pedidos viejos por transferencia se siguen administrando)
+  if (body.metodo != null && body.metodo !== 'mercadopago') throw new HttpError(400, 'Por ahora solo aceptamos pagos con Mercado Pago');
+  const metodo = 'mercadopago';
   const correo = user ? user.email : vEmail(body.email);
   const dir = vAddress(body.direccion);
 

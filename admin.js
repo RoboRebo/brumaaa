@@ -226,27 +226,20 @@
     var wrap = h('div', { class: 'ad-form' }, h('p', { class: 'td-hint', text: 'Cargando…' }));
     root.appendChild(wrap);
     api('admin/ajustes').then(function (d) {
-      var s = d.ajustes, t = s.transferencia || {};
+      var s = d.ajustes;
       wrap.textContent = '';
       function inp(name, val, attrs) { return h('input', Object.assign({ class: 'td-in', name: name, value: val == null ? '' : val }, attrs || {})); }
-      var instr = h('textarea', { class: 'td-in', name: 'instrucciones', rows: 3, maxlength: 500 }); instr.value = t.instrucciones || '';
       var msg = h('div');
       if (!d.correos) wrap.appendChild(h('p', { class: 'td-err', text: 'Los correos todavía no están activos: falta agregar RESEND_API_KEY en Cloudflare.' }));
       wrap.appendChild(h('p', { class: 'td-hint', text: 'Los avisos de pedidos llegan a ' + d.negocio + '.' }));
       wrap.appendChild(h('form', { class: 'td-form', onsubmit: function (e) {
         e.preventDefault();
         var f = e.target;
-        api('admin/ajustes', { method: 'PUT', body: { envio: +f.envio.value, horas_transferencia: +f.horas.value, transferencia: { banco: f.banco.value, titular: f.titular.value, clabe: f.clabe.value, cuenta: f.cuenta.value, instrucciones: f.instrucciones.value } } })
+        api('admin/ajustes', { method: 'PUT', body: { envio: +f.envio.value } })
           .then(function () { A.msg = 'Ajustes guardados.'; render(); }, function (er) { msg.textContent = ''; msg.appendChild(h('p', { class: 'td-err', text: er.message })); });
       } },
         h('h3', { class: 'td-h3', text: 'Envío' }),
         field('Costo de envío (MXN)', inp('envio', s.envio, { type: 'number', min: 0, step: 1, required: true }), '0 = envío gratis'),
-        h('h3', { class: 'td-h3', text: 'Datos para transferencia' }),
-        field('Banco', inp('banco', t.banco, { required: true, maxlength: 80 })),
-        field('Titular', inp('titular', t.titular, { required: true, maxlength: 120 })),
-        h('div', { class: 'td-grid' }, field('CLABE', inp('clabe', t.clabe, { required: true, maxlength: 30, inputmode: 'numeric' })), field('Número de cuenta (opcional)', inp('cuenta', t.cuenta, { maxlength: 30, inputmode: 'numeric' }))),
-        field('Instrucciones', instr),
-        field('Horas para transferir', inp('horas', s.horas_transferencia, { type: 'number', min: 1, max: 720, step: 1, required: true }), 'Después de este tiempo el pedido se cancela y las piezas regresan al inventario.'),
         note(), msg,
         h('button', { type: 'submit', class: 'td-primary', style: 'align-self:flex-start' }, 'Guardar ajustes')));
       A.msg = '';

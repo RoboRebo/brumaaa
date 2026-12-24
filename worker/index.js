@@ -207,21 +207,9 @@ async function api(request, env, ctx, url) {
     if (p === '/api/admin/ajustes' && m === 'PUT') {
       const b = await readJson(request);
       const cur = await getSettings(env);
-      const t = b.transferencia || {};
       const envio = Math.round(Number(b.envio));
-      const horas = Math.round(Number(b.horas_transferencia));
       if (!Number.isFinite(envio) || envio < 0 || envio > 10000) throw new HttpError(400, 'Costo de envío no válido');
-      if (!Number.isFinite(horas) || horas < 1 || horas > 720) throw new HttpError(400, 'Horas para transferir no válidas');
-      const nuevo = {
-        ...cur, envio, horas_transferencia: horas,
-        transferencia: {
-          banco: str(t.banco, { min: 1, max: 80, name: 'El banco' }),
-          titular: str(t.titular, { min: 1, max: 120, name: 'El titular' }),
-          clabe: str(t.clabe, { min: 1, max: 30, name: 'La CLABE' }),
-          cuenta: str(t.cuenta, { max: 30, name: 'La cuenta' }),
-          instrucciones: str(t.instrucciones, { max: 500, name: 'Las instrucciones' })
-        }
-      };
+      const nuevo = { ...cur, envio };
       await saveSettings(env, nuevo);
       return json(200, { ajustes: nuevo });
     }

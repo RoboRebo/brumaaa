@@ -84,6 +84,8 @@ select.td-in{appearance:auto}
   .td-box{padding:22px 18px 26px}
   .td-head h2{font-size:26px}
   .td-grid{grid-template-columns:1fr}
+  .td-primary,.td-secondary{padding:0 16px;letter-spacing:.12em}
+  .td-nav .td-secondary{flex:0 0 auto}
   .td-tab{font-size:12px;padding:10px 4px}
   .td-steps{font-size:10px;letter-spacing:.1em}
   .td-bank-row{grid-template-columns:78px 1fr auto;gap:8px}

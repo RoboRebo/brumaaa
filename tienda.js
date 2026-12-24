@@ -273,23 +273,19 @@
       h('div', { class: 'td-line td-total' }, h('span', { text: 'Total' }), h('span', { text: fmt(total) + ' MXN' })));
     box.appendChild(lines);
 
-    function opt(val, title, desc) {
-      return h('label', { class: 'td-opt' + (S.method === val ? ' is-on' : '') },
-        h('input', { type: 'radio', name: 'metodo', value: val, checked: S.method === val, onchange: function () { S.method = val; draw(); } }),
-        h('span', null, h('span', { class: 'td-strong', text: title }), h('span', { class: 'td-hint', text: desc })));
-    }
     box.appendChild(h('form', { class: 'td-form', onsubmit: function (e) { e.preventDefault(); placeOrder(); } },
-      h('fieldset', { class: 'td-opts' }, h('legend', { class: 'td-lbl', text: 'Método de pago' }),
-        opt('mercadopago', 'Mercado Pago', 'Tarjeta de crédito o débito, saldo en Mercado Pago u OXXO.'),
-        opt('transferencia', 'Transferencia bancaria', 'Te damos los datos para transferir. Confirmamos tu pedido al recibir el pago.')),
+      h('div', { class: 'td-card' },
+        h('p', { class: 'td-lbl', text: 'Pago' }),
+        h('p', { class: 'td-strong', text: 'Mercado Pago' }),
+        h('p', { class: 'td-hint', text: 'Tarjeta de crédito o débito, saldo en Mercado Pago u OXXO. Te llevaremos a Mercado Pago para pagar de forma segura.' })),
       errorBox(),
       h('div', { class: 'td-nav' },
         h('button', { type: 'button', class: 'td-secondary', onclick: function () { S.step = 1; draw(); }, disabled: S.busy }, 'Atrás'),
-        primary(S.busy ? (S.method === 'mercadopago' ? 'Abriendo Mercado Pago…' : 'Apartando tu pedido…') : (S.method === 'mercadopago' ? 'Pagar con Mercado Pago' : 'Confirmar pedido'), { disabled: S.busy }))));
+        primary(S.busy ? 'Abriendo Mercado Pago…' : 'Pagar con Mercado Pago', { disabled: S.busy }))));
   }
 
   function placeOrder() {
-    var body = { items: cartItems(), direccion: S.address, metodo: S.method };
+    var body = { items: cartItems(), direccion: S.address, metodo: 'mercadopago' };
     if (!S.user) body.email = S.guestEmail;
     busyWrap(api('pedidos', { method: 'POST', body: body })).then(function (d) {
       page().clearCart();
