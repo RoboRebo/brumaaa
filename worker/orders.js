@@ -83,9 +83,17 @@ export async function createOrder(env, ctx, body, user, site) {
     created_at: t, updated_at: t, expires_at: t + horas * 3600 * 1000
   };
   try {
-    await env.DB.prepare(`INSERT INTO orders (id, access_token, user_id, email, name, phone, address_json, items_json, subtotal, shipping, total, method, status, stock_reserved, created_at, updated_at, expires_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente_pago', 1, ?, ?, ?)`)
-      .bind(o.id, o.access_token, o.user_id, o.email, o.name, o.phone, JSON.stringify(dir), JSON.stringify(items), subtotal, shipping, total, metodo, t, t, o.expires_at).run();
+    // El número de pedido es la llave única de la tabla: la base de datos nunca guarda dos iguales.
+    // Si el número al azar ya existe, se genera otro y se vuelve a intentar, sin que el cliente lo note.
+    let guardado = false;
+    for (let intento = 0; intento < 10 && !guardado; intento++) {
+      if (intento > 0) o.id = orderCode();
+      const r = await env.DB.prepare(`INSERT INTO orders (id, access_token, user_id, email, name, phone, address_json, items_json, subtotal, shipping, total, method, status, stock_reserved, created_at, updated_at, expires_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente_pago', 1, ?, ?, ?) ON CONFLICT(id) DO NOTHING`)
+        .bind(o.id, o.access_token, o.user_id, o.email, o.name, o.phone, JSON.stringify(dir), JSON.stringify(items), subtotal, shipping, total, metodo, t, t, o.expires_at).run();
+      guardado = r.meta.changes === 1;
+    }
+    if (!guardado) throw new Error('No se pudo generar un número de pedido único');
   } catch (e) {
     await releaseStock(env, items);
     throw e;
