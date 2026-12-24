@@ -17,7 +17,9 @@
   ],
   "vars": {
     "ADMIN_EMAILS": "brumaaa.contact@gmail.com",
-    "NEGOCIO_EMAIL": "brumaaa.contact@gmail.com"
+    "NEGOCIO_EMAIL": "brumaaa.contact@gmail.com",
+    // Remitente de los correos (dominio verificado en Resend)
+    "MAIL_FROM": "brumaaa <pedidos@brumaaa.com>"
   },
   "observability": { "enabled": true }
 }
