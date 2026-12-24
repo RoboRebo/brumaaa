@@ -235,11 +235,14 @@
       wrap.appendChild(h('form', { class: 'td-form', onsubmit: function (e) {
         e.preventDefault();
         var f = e.target;
-        api('admin/ajustes', { method: 'PUT', body: { envio: +f.envio.value } })
+        api('admin/ajustes', { method: 'PUT', body: { envio_local: f.envio_local.value, envio_nacional: f.envio_nacional.value } })
           .then(function () { A.msg = 'Ajustes guardados.'; render(); }, function (er) { msg.textContent = ''; msg.appendChild(h('p', { class: 'td-err', text: er.message })); });
       } },
         h('h3', { class: 'td-h3', text: 'Envío' }),
-        field('Costo de envío (MXN)', inp('envio', s.envio, { type: 'number', min: 0, step: 1, required: true }), '0 = envío gratis'),
+        h('div', { class: 'td-grid' },
+          field('CDMX y zona metropolitana (MXN)', inp('envio_local', s.envio_local, { type: 'number', min: 0, max: 10000, step: 1, required: true })),
+          field('Envíos nacionales (MXN)', inp('envio_nacional', s.envio_nacional, { type: 'number', min: 0, max: 10000, step: 1, required: true }))),
+        h('p', { class: 'td-hint', text: 'Una tarifa por pedido, sin importar cuántas playeras. La zona se calcula con el código postal, el estado y el municipio de la dirección. 0 = envío gratis.' }),
         note(), msg,
         h('button', { type: 'submit', class: 'td-primary', style: 'align-self:flex-start' }, 'Guardar ajustes')));
       A.msg = '';

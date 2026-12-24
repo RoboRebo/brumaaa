@@ -1,4 +1,5 @@
 // Pedidos: crear, consultar, confirmar pago (Mercado Pago o transferencia) y avisar por correo
+import { costoEnvio } from './envio.js';
 import { HttpError, TALLAS, ESTADOS, now, email as vEmail, address as vAddress, orderCode, randomToken, safeEqual } from './util.js';
 import { getCatalog, getSettings, reserveStock, releaseStock, addEvent } from './db.js';
 import { createPreference, findApprovedPayment, getPayment } from './mp.js';
@@ -70,7 +71,7 @@ export async function createOrder(env, ctx, body, user, site) {
 
   const settings = await getSettings(env);
   const subtotal = items.reduce((n, it) => n + it.price * it.qty, 0);
-  const shipping = Math.max(0, Math.round(Number(settings.envio) || 0));
+  const shipping = costoEnvio(settings, dir).costo;
   const total = subtotal + shipping;
 
   const reserva = await reserveStock(env, items);

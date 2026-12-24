@@ -241,7 +241,9 @@
       e.preventDefault();
       var f = e.target, v = {};
       ['nombre', 'telefono', 'calle', 'numero', 'colonia', 'cp', 'ciudad', 'estado', 'referencias'].forEach(function (k) { v[k] = f[k].value.trim(); });
-      S.address = v; S.step = 2; S.error = ''; draw();
+      S.address = v; S.ship = null;
+      // El costo de envío depende de la zona de la dirección
+      busyWrap(api('envio', { method: 'POST', body: { direccion: v } })).then(function (d) { S.ship = d; S.step = 2; draw(); }, function () {});
     } },
       field('Nombre de quien recibe', input('nombre', { required: true, autocomplete: 'name', value: a.nombre || (S.user ? S.user.name : ''), maxlength: 100 })),
       field('Teléfono', input('telefono', { type: 'tel', required: true, autocomplete: 'tel', inputmode: 'tel', value: a.telefono || '', pattern: '[0-9+ \\(\\)\\-]{10,20}', title: 'Al menos 10 números' })),
@@ -254,11 +256,12 @@
       h('div', { class: 'td-span' }, field('Referencias (opcional)', input('referencias', { value: a.referencias || '', maxlength: 200, placeholder: 'Entre calles, color de la fachada…' }))),
       h('div', { class: 'td-span td-nav' },
         h('button', { type: 'button', class: 'td-secondary', onclick: function () { S.step = 0; draw(); } }, 'Atrás'),
-        primary('Continuar'))));
+        primary(S.busy ? 'Calculando envío…' : 'Continuar', { disabled: S.busy }))));
   }
 
   function stepPay() {
-    var items = cartItems(), sub = subtotal(), total = sub + (S.envio || 0);
+    var envio = S.ship ? S.ship.costo : 0;
+    var items = cartItems(), sub = subtotal(), total = sub + envio;
     var a = S.address;
     box.appendChild(h('div', { class: 'td-card' },
       h('p', { class: 'td-lbl', text: 'Entrega' }),
@@ -269,7 +272,7 @@
 
     var lines = h('div', { class: 'td-lines' }, items.map(function (c) {
       return h('div', { class: 'td-line' }, h('span', { text: c.name + ' · Talla ' + c.size + ' · ' + c.qty + ' pza' }), h('span', { text: fmt(c.qty * page().price(c.name)) }));
-    }), h('div', { class: 'td-line' }, h('span', { text: 'Envío' }), h('span', { text: S.envio ? fmt(S.envio) : 'Gratis' })),
+    }), h('div', { class: 'td-line' }, h('span', null, h('span', { text: 'Envío' }), h('span', { class: 'td-hint td-block', text: (S.ship ? S.ship.etiqueta + ' · ' : '') + 'Una tarifa por pedido, independientemente de la cantidad de playeras.' })), h('span', { text: envio ? fmt(envio) : 'Gratis' })),
       h('div', { class: 'td-line td-total' }, h('span', { text: 'Total' }), h('span', { text: fmt(total) + ' MXN' })));
     box.appendChild(lines);
 
@@ -361,7 +364,7 @@
   function loadUser() { return api('cuenta').then(function (d) { S.user = d.user; }, function () {}); }
   function refreshCatalog() {
     return api('catalogo').then(function (d) {
-      S.online = true; S.envio = d.envio || 0;
+      S.online = true;
       if (page()) page().setCatalog(d.productos);
     }, function () { S.online = false; });
   }

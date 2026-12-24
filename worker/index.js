@@ -1,7 +1,8 @@
 // Worker de brumaaa: sirve la página (archivos estáticos) y la API de la tienda (/api/*)
 // Secretos en Cloudflare: MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET (opcional), RESEND_API_KEY, ADMIN_SETUP_CODE
 // Variables en wrangler.jsonc: ADMIN_EMAILS, NEGOCIO_EMAIL, MAIL_FROM (opcional), SITE_URL (opcional)
-import { HttpError, json, readJson, now, email as vEmail, str, siteUrl, randomToken, sha256hex, TALLAS, ESTADOS } from './util.js';
+import { costoEnvio } from './envio.js';
+import { HttpError, json, readJson, now, email as vEmail, str, address, siteUrl, randomToken, sha256hex, TALLAS, ESTADOS } from './util.js';
 import { ensureDb, getCatalog, getSettings, saveSettings, expireStale } from './db.js';
 import * as auth from './auth.js';
 import * as orders from './orders.js';
@@ -46,7 +47,12 @@ async function api(request, env, ctx, url) {
   if (p === '/api/catalogo' && m === 'GET') {
     await expireStale(env);
     const s = await getSettings(env);
-    return json(200, { productos: await getCatalog(env), envio: s.envio, tallas: TALLAS });
+    return json(200, { productos: await getCatalog(env), envio: { local: s.envio_local, nacional: s.envio_nacional }, tallas: TALLAS });
+  }
+  // Costo de envío para una dirección (el pedido lo vuelve a calcular en el servidor)
+  if (p === '/api/envio' && m === 'POST') {
+    const b = await readJson(request);
+    return json(200, costoEnvio(await getSettings(env), address(b.direccion)));
   }
 
   // ---- Cuenta ----
@@ -207,9 +213,12 @@ async function api(request, env, ctx, url) {
     if (p === '/api/admin/ajustes' && m === 'PUT') {
       const b = await readJson(request);
       const cur = await getSettings(env);
-      const envio = Math.round(Number(b.envio));
-      if (!Number.isFinite(envio) || envio < 0 || envio > 10000) throw new HttpError(400, 'Costo de envío no válido');
-      const nuevo = { ...cur, envio };
+      const tarifa = (v, nombre) => {
+        const n = Math.round(Number(v));
+        if (v === '' || v == null || !Number.isFinite(n) || n < 0 || n > 10000) throw new HttpError(400, 'Costo de envío ' + nombre + ' no válido');
+        return n;
+      };
+      const nuevo = { ...cur, envio_local: tarifa(b.envio_local, 'para CDMX y zona metropolitana'), envio_nacional: tarifa(b.envio_nacional, 'nacional') };
       await saveSettings(env, nuevo);
       return json(200, { ajustes: nuevo });
     }

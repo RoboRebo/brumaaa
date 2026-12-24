@@ -94,3 +94,5 @@ select.td-in{appearance:auto}
   .td-bank-row .td-lbl{letter-spacing:.08em}
   .td-mono{font-size:13px;letter-spacing:0;word-break:normal}
 }
+
+.td-block{display:block;margin-top:2px;font-size:12px;max-width:34ch}

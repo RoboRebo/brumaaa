@@ -25,7 +25,8 @@ const PRODUCTOS_INICIALES = [
 const STOCK_INICIAL = 10;
 
 export const AJUSTES_INICIALES = {
-  envio: 0,
+  envio_local: 149,
+  envio_nacional: 199,
   transferencia: {
     banco: 'BANCO DE EJEMPLO',
     titular: 'NOMBRE DEL TITULAR (EJEMPLO)',
