@@ -168,6 +168,10 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 .b-cta:active{transform:perspective(600px) translateY(4px);box-shadow:0 0 0 rgba(53,43,48,.25)}
 .b-cta svg{transition:transform .8s ease}
 .b-size{width:48px;height:48px;border-radius:50%;padding:0;border:1px solid var(--rule);background:transparent;cursor:pointer;font:500 13px 'Jost',sans-serif;letter-spacing:.1em;box-shadow:0 4px 0 rgba(53,43,48,.28);transition:transform .12s ease,box-shadow .12s ease,background .6s ease,color .6s ease}
+.b-size.is-out{opacity:.45;text-decoration:line-through}
+.stock-note{margin:-4px 0 0;font:500 13px 'Jost',sans-serif;letter-spacing:.04em}
+.stock-note[hidden]{display:none}
+.b-primary:disabled{opacity:.55;cursor:not-allowed}
 .b-size[aria-pressed="true"]{background:var(--pick-bg);color:var(--pick-ink);border-color:var(--pick-bg);font-weight:600;transform:translateY(4px);box-shadow:0 0 0 rgba(53,43,48,.3),inset 0 3px 6px rgba(53,43,48,.25)}
 .b-arrow{width:48px;height:48px;border:0;border-radius:50%;padding:0;background:rgba(222,215,200,.2);backdrop-filter:blur(6px);cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(53,43,48,.25);transition:transform .12s ease,box-shadow .3s ease,background .6s ease}
 .b-arrow:active{transform:translateY(4px);box-shadow:0 0 0 rgba(53,43,48,.25),inset 0 3px 6px rgba(53,43,48,.3)}
@@ -240,6 +244,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 }
 @keyframes fogFlip{from{opacity:0;filter:blur(14px);transform:perspective(1200px) rotateY(-30deg) translateZ(-100px)}to{opacity:1;filter:none;transform:perspective(1200px)}}
 </style>
+<link rel="stylesheet" href="tienda.css">
 </head>
 <body>
 
@@ -250,6 +255,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 <button type="button" class="b-nav nav-sec lbl" data-go="0">La marca</button>
 <button type="button" class="b-nav nav-sec lbl" data-go="1">Playeras</button>
 <button type="button" class="b-nav nav-sec lbl" data-go="2">El oso</button>
+<button type="button" class="b-nav lbl" id="accountBtn" aria-haspopup="dialog">Cuenta</button>
 <button type="button" class="b-nav lbl" id="cartBtn" aria-expanded="false" aria-controls="cart">Bolsa (<span id="cartCount">0</span>)</button>
 </nav>
 <section id="cart" aria-label="Tu bolsa" hidden>
@@ -261,7 +267,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 <div id="cartItems"></div>
 <div id="cartFull" hidden>
 <div class="cart-total"><span>Total</span><span id="cartTotal">$0</span></div>
-<button type="button" class="b-primary" id="checkout">Pagar con Mercado Pago</button>
+<button type="button" class="b-primary" id="checkout">Continuar con la compra</button>
 </div>
 <p id="checkoutMsg" role="status" hidden></p>
 </section>
@@ -367,7 +373,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 <dt>Material</dt><dd>100% Algodón Peinado</dd>
 <dt>Color</dt><dd id="curColor">Beige Hueso</dd>
 <dt>Tallas</dt><dd>S / M / L / XL</dd>
-<dt>Precio</dt><dd>$649</dd>
+<dt>Precio</dt><dd id="curPrice">$649</dd>
 </dl>
 <div class="sizes" role="group" aria-label="Talla">
 <span class="lbl">Talla</span>
@@ -377,6 +383,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 <button type="button" class="b-size" data-size="XL" aria-pressed="false">XL</button>
 </div>
 <button type="button" class="b-primary" id="add">Agregar a la bolsa · $649</button>
+<p class="stock-note" id="stockNote" role="status" hidden></p>
 <div class="nav-row">
 <button type="button" class="b-arrow b-prev" aria-label="Playera anterior"><svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M25 6H1M6 1L1 6l5 5"></path></svg></button>
 <span class="lbl"><span class="curNum">01</span> / 03</span>
@@ -407,7 +414,18 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     { left: '36%', top: '31.60%', w: '37%', z: 2 },
     { left: '62%', top: '38.46%', w: '30%', z: 1 }
   ];
-  var st = { cur: 0, hoverKey: null, active: 0, detail: false, side: 'front', size: 'M', cart: [], cartOpen: false, checkoutMsg: '', paying: false };
+  // Bolsa guardada en este navegador
+  function loadCart() {
+    try { var c = JSON.parse(localStorage.getItem('brumaaa-bolsa') || '[]'); return Array.isArray(c) ? c.filter(function (x) { return x && typeof x.name === 'string' && typeof x.size === 'string' && x.qty > 0; }) : []; }
+    catch (e) { return []; }
+  }
+  var st = { cur: 0, hoverKey: null, active: 0, detail: false, side: 'front', size: 'M', cart: loadCart(), cartOpen: false, checkoutMsg: '' };
+  // Precios e inventario reales (llegan de /api/catalogo; si no hay servidor se usan los de respaldo)
+  var catalog = null;
+  function priceOf(name) { var p = catalog && catalog[name]; return p ? p.price : PRICE; }
+  function stockOf(name, size) { var p = catalog && catalog[name]; return p ? (p.active ? (p.stock[size] || 0) : 0) : Infinity; }
+  function inCart(name, size) { var n = 0; st.cart.forEach(function (c) { if (c.name === name && c.size === size) n += c.qty; }); return n; }
+  function fmt(n) { return '$' + Number(n).toLocaleString('es-MX'); }
   var shown = -1; // última playera pintada (para animar sólo los cambios)
 
   var $ = function (s) { return document.querySelector(s); };
@@ -420,7 +438,11 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 
   function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 
-  function set(patch) { for (var k in patch) st[k] = patch[k]; render(); }
+  function set(patch) {
+    for (var k in patch) st[k] = patch[k];
+    if ('cart' in patch) { try { localStorage.setItem('brumaaa-bolsa', JSON.stringify(st.cart)); } catch (e) {} }
+    render();
+  }
 
   // ---------- Pintar ----------
   function render() {
@@ -473,7 +495,18 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     if (img.getAttribute('src') !== nextSrc) { img.src = nextSrc; replay(img, 'img-swap'); }
     img.alt = cur.alt + ', vista de ' + side;
     $$('.b-tab').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-side') === st.side ? 'true' : 'false'); });
-    $$('.b-size').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-size') === st.size ? 'true' : 'false'); });
+    $$('.b-size').forEach(function (b) {
+      var sz = b.getAttribute('data-size'), left = stockOf(cur.name, sz);
+      b.setAttribute('aria-pressed', sz === st.size ? 'true' : 'false');
+      b.classList.toggle('is-out', left <= 0);
+      b.setAttribute('aria-label', 'Talla ' + sz + (left <= 0 ? ', agotada' : ''));
+    });
+    var price = priceOf(cur.name), left = stockOf(cur.name, st.size) - inCart(cur.name, st.size);
+    $('#curPrice').textContent = fmt(price);
+    $('#add').disabled = left <= 0;
+    $('#add').textContent = stockOf(cur.name, st.size) <= 0 ? 'Talla agotada' : left <= 0 ? 'Ya tienes todas las piezas' : 'Agregar a la bolsa · ' + fmt(price);
+    $('#stockNote').hidden = !(left > 0 && left <= 3 && left !== Infinity);
+    $('#stockNote').textContent = left === 1 ? 'Queda 1 pieza en esta talla' : 'Quedan ' + left + ' piezas en esta talla';
 
     $$('.nav-sec').forEach(function (b) {
       if (+b.getAttribute('data-go') === st.cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
@@ -486,11 +519,9 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     $('#cartBtn').setAttribute('aria-expanded', st.cartOpen ? 'true' : 'false');
     $('#cartEmpty').hidden = count > 0 || !!st.checkoutMsg;
     $('#cartFull').hidden = count === 0;
-    $('#cartTotal').textContent = '$' + (count * PRICE).toLocaleString('es-MX');
+    $('#cartTotal').textContent = fmt(st.cart.reduce(function (n, c) { return n + c.qty * priceOf(c.name); }, 0));
     $('#checkoutMsg').hidden = !st.checkoutMsg;
     $('#checkoutMsg').textContent = st.checkoutMsg || '';
-    $('#checkout').disabled = st.paying;
-    $('#checkout').textContent = st.paying ? 'Abriendo Mercado Pago…' : 'Pagar con Mercado Pago';
 
     var list = $('#cartItems');
     list.textContent = '';
@@ -620,6 +651,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
   $$('.b-size').forEach(function (b) { b.addEventListener('click', function () { set({ size: b.getAttribute('data-size') }); }); });
   $('#add').addEventListener('click', function () {
     var cart = st.cart.slice(), name = info[st.active].name, j = -1;
+    if (stockOf(name, st.size) - inCart(name, st.size) <= 0) return;
     cart.forEach(function (c, k) { if (c.name === name && c.size === st.size) j = k; });
     if (j >= 0) cart[j] = { name: name, size: st.size, qty: cart[j].qty + 1 };
     else cart.push({ name: name, size: st.size, qty: 1 });
@@ -627,30 +659,27 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
   });
   $('#cartBtn').addEventListener('click', function () { set({ cartOpen: !st.cartOpen }); });
   $('#cartClose').addEventListener('click', function () { set({ cartOpen: false }); $('#cartBtn').focus(); });
-  // Pago: el servidor (api/crear-pago.js) crea el cobro en Mercado Pago y nos da la liga
+  // Ventana de compra (tienda.js)
   $('#checkout').addEventListener('click', function () {
-    if (st.paying || !st.cart.length) return;
-    set({ paying: true, checkoutMsg: '' });
-    fetch('api/crear-pago', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: st.cart })
-    })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
-      .then(function (x) {
-        if (x.ok && x.d.url && /^https:\/\/[a-z0-9.-]*mercadopago\.com(\.[a-z]{2})?\//i.test(x.d.url)) { window.location.href = x.d.url; return; }
-        set({ paying: false, checkoutMsg: 'No pudimos abrir el pago. Intenta de nuevo en un momento.' });
-      })
-      .catch(function () { set({ paying: false, checkoutMsg: 'No pudimos abrir el pago. Revisa tu conexión e intenta de nuevo.' }); });
+    if (!st.cart.length || !window.brumaaaTienda) return;
+    set({ cartOpen: false });
+    window.brumaaaTienda.checkout();
   });
-  // Regreso desde Mercado Pago
-  (function () {
-    var m = /[?&]pago=(aprobado|pendiente|rechazado)/.exec(window.location.search);
-    if (!m) return;
-    var txt = { aprobado: '¡Gracias! Tu pago fue aprobado.', pendiente: 'Tu pago está pendiente. Te avisaremos cuando se confirme.', rechazado: 'El pago no se completó. Puedes intentarlo de nuevo.' }[m[1]];
-    st.cartOpen = true; st.checkoutMsg = txt;
-    if (window.history && history.replaceState) history.replaceState(null, '', window.location.pathname);
-  })();
+  $('#accountBtn').addEventListener('click', function () { set({ cartOpen: false }); if (window.brumaaaTienda) window.brumaaaTienda.account(); });
+  // Lo que tienda.js puede leer y cambiar de la página
+  window.brumaaa = {
+    cart: function () { return st.cart.slice(); },
+    clearCart: function () { set({ cart: [] }); },
+    price: priceOf,
+    setCatalog: function (list) {
+      catalog = {};
+      (list || []).forEach(function (p) { catalog[p.name] = p; });
+      // Ajusta la bolsa a lo que de verdad hay
+      var fixed = [];
+      st.cart.forEach(function (c) { var max = stockOf(c.name, c.size); if (max > 0) fixed.push({ name: c.name, size: c.size, qty: Math.min(c.qty, max) }); });
+      set({ cart: fixed });
+    }
+  };
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (st.cartOpen) { set({ cartOpen: false }); $('#cartBtn').focus(); }
@@ -708,5 +737,6 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
   layout();
 })();
 </script>
+<script src="tienda.js" defer></script>
 </body>
 </html>

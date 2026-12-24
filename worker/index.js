@@ -1,87 +1,248 @@
-// Worker de brumaaa: sirve la página (archivos estáticos) y POST /api/crear-pago
-// Crea un pago de Mercado Pago (Checkout Pro) con lo que hay en la bolsa.
-// El Access Token vive solo en el secreto MP_ACCESS_TOKEN de Cloudflare (env).
-// Los precios se definen aquí, en el servidor: nunca se toman de lo que manda la página.
+// Worker de brumaaa: sirve la página (archivos estáticos) y la API de la tienda (/api/*)
+// Secretos en Cloudflare: MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET (opcional), RESEND_API_KEY, ADMIN_SETUP_CODE
+// Variables en wrangler.jsonc: ADMIN_EMAILS, NEGOCIO_EMAIL, MAIL_FROM (opcional), SITE_URL (opcional)
+import { HttpError, json, readJson, now, email as vEmail, str, siteUrl, randomToken, sha256hex, TALLAS, ESTADOS } from './util.js';
+import { ensureDb, getCatalog, getSettings, saveSettings, expireStale } from './db.js';
+import * as auth from './auth.js';
+import * as orders from './orders.js';
+import { validSignature, createPreference } from './mp.js';
+import * as mail from './email.js';
 
-const CATALOGO = {
-  'ORIGEN': { id: 'p1', titulo: 'Playera ORIGEN', precio: 649 },
-  'TRAZO LATENTE': { id: 'p2', titulo: 'Playera TRAZO LATENTE', precio: 649 },
-  '18:01': { id: 'p3', titulo: 'Playera 18:01', precio: 649 }
-};
-const TALLAS = ['S', 'M', 'L', 'XL'];
-
-const json = (status, obj) => new Response(JSON.stringify(obj), {
-  status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
-});
-
-async function crearPago(request, env) {
-  const token = env.MP_ACCESS_TOKEN;
-  if (!token) return json(500, { error: 'Falta configurar MP_ACCESS_TOKEN en Cloudflare' });
-
-  let body;
-  try { body = await request.json(); } catch (e) { return json(400, { error: 'La bolsa no es válida' }); }
-  const bolsa = body && Array.isArray(body.items) ? body.items : null;
-  if (!bolsa || bolsa.length === 0 || bolsa.length > 20) return json(400, { error: 'La bolsa está vacía o no es válida' });
-
-  const items = [];
-  for (const it of bolsa) {
-    const prod = it && Object.prototype.hasOwnProperty.call(CATALOGO, it.name) ? CATALOGO[it.name] : null;
-    const qty = Number(it && it.qty);
-    if (!prod || !TALLAS.includes(it.size) || !Number.isInteger(qty) || qty < 1 || qty > 20) {
-      return json(400, { error: 'Hay un producto no válido en la bolsa' });
-    }
-    items.push({
-      id: prod.id + '-' + it.size,
-      title: prod.titulo + ' · Talla ' + it.size,
-      category_id: 'fashion',
-      quantity: qty,
-      currency_id: 'MXN',
-      unit_price: prod.precio
-    });
-  }
-
-  // Dirección a la que Mercado Pago regresa al comprador: la del propio sitio
-  // (o SITE_URL si se configura, por ejemplo cuando haya dominio propio)
-  const sitio = (env.SITE_URL || new URL(request.url).origin).replace(/\/+$/, '');
-  const regreso = (estado) => sitio + '/?pago=' + estado;
-
-  try {
-    const r = await fetch('https://api.mercadopago.com/checkout/preferences', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: JSON.stringify({
-        items,
-        back_urls: { success: regreso('aprobado'), pending: regreso('pendiente'), failure: regreso('rechazado') },
-        auto_return: 'approved',
-        statement_descriptor: 'BRUMAAA',
-        external_reference: 'brumaaa-' + Date.now()
-      })
-    });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok || !data.init_point) {
-      console.error('Mercado Pago respondió', r.status, data && data.message);
-      return json(502, { error: 'Mercado Pago no pudo crear el pago' });
-    }
-    return json(200, { url: data.init_point });
-  } catch (e) {
-    console.error('Error al contactar a Mercado Pago', e && e.message);
-    return json(502, { error: 'No se pudo contactar a Mercado Pago' });
-  }
+function sameOrigin(request) {
+  const origin = request.headers.get('Origin');
+  return !origin || origin === new URL(request.url).origin;
 }
 
+async function requireAdmin(env, request) {
+  const user = await auth.getUser(env, request);
+  if (!user) throw new HttpError(401, 'Inicia sesión');
+  if (!auth.isAdmin(env, user)) throw new HttpError(403, 'No tienes acceso');
+  return user;
+}
+
+const userOut = (env, u) => (u ? { email: u.email, name: u.name, address: u.address, admin: auth.isAdmin(env, u) } : null);
+
+async function api(request, env, ctx, url) {
+  const p = url.pathname.replace(/\/+$/, '');
+  const m = request.method;
+  const site = siteUrl(env, request);
+
+  // Webhook de Mercado Pago: responde rápido y verifica el pago directo con la API
+  if (p === '/api/webhooks/mercadopago') {
+    if (m !== 'POST') return json(405, { error: 'Método no permitido' });
+    let body = {};
+    try { body = await request.json(); } catch (e) { /* algunos avisos no traen cuerpo */ }
+    const tipo = body.type || body.topic || url.searchParams.get('type') || url.searchParams.get('topic');
+    const dataId = url.searchParams.get('data.id') || (body.data && body.data.id) || url.searchParams.get('id');
+    if (tipo !== 'payment' || !dataId) return json(200, { ok: true });
+    if (!(await validSignature(env, request, url.searchParams.get('data.id') || dataId))) return json(401, { error: 'Firma no válida' });
+    ctx.waitUntil(orders.handleWebhook(env, ctx, dataId, site).catch((e) => console.error('Webhook', e && e.message)));
+    return json(200, { ok: true });
+  }
+
+  if (m !== 'GET' && !sameOrigin(request)) throw new HttpError(403, 'Origen no permitido');
+
+  // ---- Catálogo público ----
+  if (p === '/api/catalogo' && m === 'GET') {
+    await expireStale(env);
+    const s = await getSettings(env);
+    return json(200, { productos: await getCatalog(env), envio: s.envio, tallas: TALLAS });
+  }
+
+  // ---- Cuenta ----
+  if (p === '/api/cuenta' && m === 'GET') {
+    return json(200, { user: userOut(env, await auth.getUser(env, request)) });
+  }
+  if (p === '/api/cuenta/registro' && m === 'POST') {
+    const b = await readJson(request);
+    const correo = vEmail(b.email);
+    const nombre = str(b.name, { min: 2, max: 100, name: 'El nombre' });
+    const pw = auth.checkPassword(b.password);
+    if (auth.adminEmails(env).includes(correo) && !auth.checkAdminCode(env, b.adminCode)) {
+      throw new HttpError(403, 'Este correo está reservado. Escribe el código de administrador para registrarlo.');
+    }
+    const ip = request.headers.get('CF-Connecting-IP') || 'ip';
+    await auth.checkRate(env, [['reg:' + ip, 20]]);
+    const existe = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(correo).first();
+    if (existe) throw new HttpError(409, 'Ya existe una cuenta con ese correo. Inicia sesión.');
+    const h = await auth.hashPassword(pw);
+    const r = await env.DB.prepare('INSERT INTO users (email, name, pass_hash, pass_salt, created_at) VALUES (?, ?, ?, ?, ?)').bind(correo, nombre, h.hash, h.salt, now()).run();
+    await auth.recordFail(env, [['reg:' + ip]]);
+    const cookie = await auth.createSession(env, r.meta.last_row_id);
+    return json(200, { user: userOut(env, { email: correo, name: nombre, address: null }) }, { 'Set-Cookie': cookie });
+  }
+  if (p === '/api/cuenta/login' && m === 'POST') {
+    const b = await readJson(request);
+    const correo = vEmail(b.email);
+    const ip = request.headers.get('CF-Connecting-IP') || 'ip';
+    const keys = [['email:' + correo, 8], ['ip:' + ip, 30]];
+    await auth.checkRate(env, keys);
+    const u = await auth.verifyLogin(env, correo, String(b.password || ''));
+    if (!u) { await auth.recordFail(env, keys); throw new HttpError(401, 'Correo o contraseña incorrectos'); }
+    const cookie = await auth.createSession(env, u.id);
+    return json(200, { user: userOut(env, { email: u.email, name: u.name, address: u.address_json ? JSON.parse(u.address_json) : null }) }, { 'Set-Cookie': cookie });
+  }
+  if (p === '/api/cuenta/logout' && m === 'POST') {
+    return json(200, { ok: true }, { 'Set-Cookie': await auth.destroySession(env, request) });
+  }
+  if (p === '/api/cuenta/pedidos' && m === 'GET') {
+    const u = await auth.getUser(env, request);
+    if (!u) throw new HttpError(401, 'Inicia sesión');
+    const rows = (await env.DB.prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 50').bind(u.id).all()).results;
+    return json(200, { pedidos: rows.map(orders.rowToOrder).map((o) => ({ id: o.id, token: o.access_token, total: o.total, status: o.status, statusLabel: ESTADOS[o.status], created_at: o.created_at, items: o.items })) });
+  }
+  if (p === '/api/cuenta/recuperar' && m === 'POST') {
+    const b = await readJson(request);
+    const correo = vEmail(b.email);
+    await auth.checkRate(env, [['rec:' + correo, 3]]);
+    await auth.recordFail(env, [['rec:' + correo]]);
+    const u = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(correo).first();
+    if (u) {
+      const token = randomToken(32);
+      await env.DB.prepare('INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)').bind(await sha256hex(token), u.id, now() + 3600 * 1000).run();
+      const msg = mail.recuperar(site + '/?restablecer=' + token);
+      ctx.waitUntil(mail.sendEmail(env, { to: correo, ...msg }));
+    }
+    return json(200, { ok: true }); // misma respuesta exista o no la cuenta
+  }
+  if (p === '/api/cuenta/restablecer' && m === 'POST') {
+    const b = await readJson(request);
+    const pw = auth.checkPassword(b.password);
+    const th = await sha256hex(String(b.token || ''));
+    const row = await env.DB.prepare('SELECT user_id, expires_at FROM password_resets WHERE token_hash = ?').bind(th).first();
+    if (!row || row.expires_at < now()) throw new HttpError(400, 'El enlace venció o ya se usó. Pide uno nuevo.');
+    const h = await auth.hashPassword(pw);
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET pass_hash = ?, pass_salt = ? WHERE id = ?').bind(h.hash, h.salt, row.user_id),
+      env.DB.prepare('DELETE FROM password_resets WHERE user_id = ?').bind(row.user_id),
+      env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.user_id)
+    ]);
+    const cookie = await auth.createSession(env, row.user_id);
+    return json(200, { ok: true }, { 'Set-Cookie': cookie });
+  }
+
+  // ---- Pedidos ----
+  if (p === '/api/pedidos' && m === 'POST') {
+    const b = await readJson(request);
+    await expireStale(env);
+    const u = await auth.getUser(env, request);
+    return json(200, await orders.createOrder(env, ctx, b, u, site));
+  }
+  let mm = p.match(/^\/api\/pedidos\/(BRU-[A-Z0-9]{6})$/);
+  if (mm && m === 'GET') {
+    const u = await auth.getUser(env, request);
+    let o = await orders.loadOrder(env, mm[1]);
+    if (!(await orders.canView(env, o, u, url.searchParams.get('t')))) throw new HttpError(404, 'No encontramos ese pedido');
+    if (o.status === 'pendiente_pago' && o.method === 'mercadopago') o = await orders.verifyMp(env, ctx, o, site);
+    return json(200, { pedido: await orders.publicOrder(env, o) });
+  }
+  // Volver a intentar el pago de un pedido pendiente en Mercado Pago
+  mm = p.match(/^\/api\/pedidos\/(BRU-[A-Z0-9]{6})\/pagar$/);
+  if (mm && m === 'POST') {
+    const u = await auth.getUser(env, request);
+    let o = await orders.loadOrder(env, mm[1]);
+    if (!(await orders.canView(env, o, u, url.searchParams.get('t')))) throw new HttpError(404, 'No encontramos ese pedido');
+    o = await orders.verifyMp(env, ctx, o, site);
+    if (o.status !== 'pendiente_pago' || o.method !== 'mercadopago') throw new HttpError(409, 'Este pedido ya no está pendiente de pago');
+    if (o.expires_at && o.expires_at < now() + 5 * 60 * 1000) throw new HttpError(409, 'El tiempo para pagar este pedido ya terminó. Haz un pedido nuevo.');
+    try { return json(200, { url: await createPreference(env, o, site) }); } catch (e) {
+      console.error('No se pudo crear el cobro', e && e.message);
+      throw new HttpError(502, 'No pudimos abrir Mercado Pago. Intenta de nuevo en un momento.');
+    }
+  }
+
+  // ---- Administración ----
+  if (p.startsWith('/api/admin/')) {
+    await requireAdmin(env, request);
+    if (p === '/api/admin/resumen' && m === 'GET') {
+      await expireStale(env);
+      const rows = (await env.DB.prepare('SELECT status, COUNT(*) AS n FROM orders GROUP BY status').all()).results;
+      const c = {}; for (const r of rows) c[r.status] = r.n;
+      return json(200, { conteo: c, estados: ESTADOS });
+    }
+    if (p === '/api/admin/pedidos' && m === 'GET') {
+      await expireStale(env);
+      const estado = url.searchParams.get('estado');
+      const q = (url.searchParams.get('q') || '').trim().toLowerCase();
+      let sql = 'SELECT * FROM orders WHERE 1 = 1'; const args = [];
+      if (estado === 'por_entregar') sql += " AND status IN ('pagado', 'preparando', 'enviado')";
+      else if (estado && ESTADOS[estado]) { sql += ' AND status = ?'; args.push(estado); }
+      if (q) { sql += ' AND (lower(id) LIKE ? OR lower(email) LIKE ? OR lower(name) LIKE ?)'; args.push('%' + q + '%', '%' + q + '%', '%' + q + '%'); }
+      sql += ' ORDER BY created_at DESC LIMIT 200';
+      const rows = (await env.DB.prepare(sql).bind(...args).all()).results;
+      return json(200, { pedidos: rows.map(orders.rowToOrder).map((o) => ({ id: o.id, name: o.name, email: o.email, total: o.total, method: o.method, status: o.status, created_at: o.created_at, items: o.items.reduce((n, it) => n + it.qty, 0) })) });
+    }
+    mm = p.match(/^\/api\/admin\/pedidos\/(BRU-[A-Z0-9]{6})$/);
+    if (mm) {
+      const o = await orders.loadOrder(env, mm[1]);
+      if (!o) throw new HttpError(404, 'No existe ese pedido');
+      if (m === 'GET') return json(200, { pedido: { ...(await orders.publicOrder(env, o)), admin_note: o.admin_note, mp_payment_id: o.mp_payment_id, link: orders.orderLink(site, o) } });
+      if (m === 'PATCH') {
+        const b = await readJson(request);
+        const act = await orders.adminUpdate(env, ctx, o, b, site);
+        return json(200, { pedido: { ...(await orders.publicOrder(env, act)), admin_note: act.admin_note, mp_payment_id: act.mp_payment_id, link: orders.orderLink(site, act) } });
+      }
+    }
+    if (p === '/api/admin/inventario' && m === 'GET') return json(200, { productos: await getCatalog(env) });
+    if (p === '/api/admin/inventario' && m === 'PUT') {
+      const b = await readJson(request);
+      const lista = Array.isArray(b.productos) ? b.productos : [];
+      const stmts = [];
+      for (const it of lista) {
+        if (!it || typeof it.id !== 'string') continue;
+        const price = Math.round(Number(it.price));
+        if (!Number.isFinite(price) || price < 1 || price > 100000) throw new HttpError(400, 'Precio no válido');
+        stmts.push(env.DB.prepare('UPDATE products SET price = ?, active = ? WHERE id = ?').bind(price, it.active ? 1 : 0, it.id));
+        for (const t of TALLAS) {
+          const q = Math.round(Number(it.stock && it.stock[t]));
+          if (!Number.isFinite(q) || q < 0 || q > 100000) throw new HttpError(400, 'Inventario no válido');
+          stmts.push(env.DB.prepare('INSERT INTO stock (product_id, size, qty) VALUES (?, ?, ?) ON CONFLICT(product_id, size) DO UPDATE SET qty = excluded.qty').bind(it.id, t, q));
+        }
+      }
+      if (stmts.length) await env.DB.batch(stmts);
+      return json(200, { productos: await getCatalog(env) });
+    }
+    if (p === '/api/admin/ajustes' && m === 'GET') return json(200, { ajustes: await getSettings(env), negocio: mail.businessEmail(env), correos: !!env.RESEND_API_KEY });
+    if (p === '/api/admin/ajustes' && m === 'PUT') {
+      const b = await readJson(request);
+      const cur = await getSettings(env);
+      const t = b.transferencia || {};
+      const envio = Math.round(Number(b.envio));
+      const horas = Math.round(Number(b.horas_transferencia));
+      if (!Number.isFinite(envio) || envio < 0 || envio > 10000) throw new HttpError(400, 'Costo de envío no válido');
+      if (!Number.isFinite(horas) || horas < 1 || horas > 720) throw new HttpError(400, 'Horas para transferir no válidas');
+      const nuevo = {
+        ...cur, envio, horas_transferencia: horas,
+        transferencia: {
+          banco: str(t.banco, { min: 1, max: 80, name: 'El banco' }),
+          titular: str(t.titular, { min: 1, max: 120, name: 'El titular' }),
+          clabe: str(t.clabe, { min: 1, max: 30, name: 'La CLABE' }),
+          cuenta: str(t.cuenta, { max: 30, name: 'La cuenta' }),
+          instrucciones: str(t.instrucciones, { max: 500, name: 'Las instrucciones' })
+        }
+      };
+      await saveSettings(env, nuevo);
+      return json(200, { ajustes: nuevo });
+    }
+  }
+
+  throw new HttpError(404, 'No encontrado');
+}
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/crear-pago') {
-      if (request.method !== 'POST') {
-        return new Response(JSON.stringify({ error: 'Método no permitido' }), {
-          status: 405, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Allow': 'POST' }
-        });
+    if (url.pathname.startsWith('/api/')) {
+      try {
+        await ensureDb(env);
+        return await api(request, env, ctx, url);
+      } catch (e) {
+        if (e instanceof HttpError) return json(e.status, { error: e.message });
+        console.error('Error de la API', e && (e.stack || e.message));
+        return json(500, { error: 'Algo salió mal. Intenta de nuevo en un momento.' });
       }
-      return crearPago(request, env);
     }
-    // Todo lo demás es la página: index.html, img/, etc.
+    // Todo lo demás es la página: index.html, admin.html, img/, etc.
     return env.ASSETS.fetch(request);
   }
 };

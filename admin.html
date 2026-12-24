@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Administración · brumaaa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Federo&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tienda.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#DED7C8;color:#352B30;font-family:'Jost',sans-serif}
+.ad-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px max(20px,4vw);background:#352B30;color:#DED7C8}
+.ad-top a{color:#DED7C8}
+.ad-brand{font:400 26px 'Federo',serif;text-decoration:none}
+.ad-brand small{font:500 11px 'Jost',sans-serif;letter-spacing:.2em;text-transform:uppercase;margin-left:10px;opacity:.8}
+.ad-who{font-size:13px;display:flex;gap:14px;align-items:center}
+.ad-who button{background:none;border:1px solid rgba(222,215,200,.5);color:#DED7C8;border-radius:999px;padding:6px 14px;font:500 11px 'Jost',sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+main{max-width:1200px;margin:0 auto;padding:24px max(16px,3vw) 60px}
+.ad-tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(175,146,148,.3);max-width:520px;margin-bottom:22px}
+.ad-tabs button{flex:1;border:0;background:transparent;border-radius:999px;padding:11px 8px;font:500 13px 'Jost',sans-serif;letter-spacing:.08em;color:#352B30;cursor:pointer}
+.ad-tabs button[aria-selected="true"]{background:#643A4C;color:#DED7C8}
+.ad-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.ad-card{border:0;text-align:left;padding:16px;border-radius:16px;background:rgba(175,146,148,.28);color:#352B30;cursor:pointer;font-family:'Jost',sans-serif}
+.ad-card[aria-pressed="true"]{background:#643A4C;color:#DED7C8}
+.ad-card b{display:block;font:400 32px 'Federo',serif}
+.ad-card span{font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.ad-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.ad-bar .td-in{max-width:340px}
+.ad-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:start}
+.ad-list{display:flex;flex-direction:column;gap:8px}
+.ad-row{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:center;text-align:left;padding:12px 16px;border-radius:14px;border:1px solid rgba(53,43,48,.18);background:rgba(222,215,200,.6);color:#352B30;cursor:pointer;font-family:'Jost',sans-serif;font-size:14px}
+.ad-row:hover{background:rgba(175,146,148,.22)}
+.ad-row[aria-current="true"]{border-color:#643A4C;box-shadow:0 0 0 2px rgba(100,58,76,.25)}
+.ad-row .id{font-weight:600;letter-spacing:.05em}
+.ad-row .meta{grid-column:1/-1;font-size:13px;color:#613F4C}
+.ad-panel{position:sticky;top:84px;padding:22px;border-radius:20px;background:rgba(222,215,200,.75);border:1px solid rgba(53,43,48,.15);display:flex;flex-direction:column;gap:14px}
+.ad-panel h2{margin:0;font:400 28px 'Federo',serif;color:#643A4C}
+.ad-inv{width:100%;border-collapse:collapse;font-size:14px}
+.ad-inv th{font:500 11px 'Jost',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#613F4C;text-align:left;padding:8px 6px;border-bottom:1px solid rgba(53,43,48,.2)}
+.ad-inv td{padding:10px 6px;border-bottom:1px solid rgba(53,43,48,.12);vertical-align:middle}
+.ad-inv .td-in{min-height:40px;padding:6px 10px;width:84px}
+.ad-inv .ad-price{width:100px}
+.ad-low{border-color:#643A4C!important;border-width:2px!important}
+.ad-form{max-width:640px}
+.ad-empty{padding:30px;text-align:center;color:#613F4C;border:1px dashed rgba(53,43,48,.3);border-radius:16px}
+.ad-login{max-width:440px;margin:8vh auto;padding:28px;border-radius:20px;background:rgba(222,215,200,.8);border:1px solid rgba(53,43,48,.15);display:flex;flex-direction:column;gap:16px}
+.ad-login h1{margin:0;font:400 30px 'Federo',serif;color:#643A4C}
+.ad-check{display:flex;gap:10px;align-items:center;font-size:14px}
+.ad-check input{width:18px;height:18px;accent-color:#643A4C}
+.ad-who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ad-who{min-width:0}
+@media (max-width:900px){ .ad-split{grid-template-columns:1fr} .ad-panel{position:static} }
+@media (max-width:640px){
+  .ad-top{padding:12px 16px}
+  .ad-brand small{display:none}
+  .ad-who span{max-width:46vw;font-size:12px}
+  .ad-inv thead{display:none}
+  .ad-inv tr{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px 0;border-bottom:1px solid rgba(53,43,48,.15)}
+  .ad-inv td{padding:0;border:0;display:flex;flex-direction:column;gap:4px}
+  .ad-inv td:first-child{grid-column:1/-1}
+  .ad-inv td.ad-p{grid-column:span 2}
+  .ad-inv td.ad-a{grid-column:span 2;justify-content:flex-end}
+  .ad-inv td[data-l]::before{content:attr(data-l);font:500 11px 'Jost',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#613F4C}
+  .ad-inv .td-in,.ad-inv .ad-price{width:100%}
+}
+</style>
+</head>
+<body>
+<header class="ad-top">
+<a class="ad-brand" href="/">brumaaa<small>Administración</small></a>
+<div class="ad-who" id="who"></div>
+</header>
+<main id="app"><p class="td-hint">Cargando…</p></main>
+<script src="admin.js" defer></script>
+</body>
+</html>

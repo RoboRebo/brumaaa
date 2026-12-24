@@ -1,7 +1,8 @@
 {
   // Cloudflare Workers: la página se sirve como archivos estáticos y
-  // /api/* pasa por worker/index.js (pago con Mercado Pago).
-  // El Access Token se guarda como secreto MP_ACCESS_TOKEN en el panel de Cloudflare.
+  // /api/* pasa por worker/index.js (pedidos, cuentas, pagos y administración).
+  // Secretos (se agregan en el panel de Cloudflare, nunca aquí):
+  //   MP_ACCESS_TOKEN, RESEND_API_KEY, ADMIN_SETUP_CODE, MP_WEBHOOK_SECRET (opcional)
   "name": "brumaaa",
   "main": "worker/index.js",
   "compatibility_date": "2025-09-01",
@@ -9,5 +10,14 @@
     "directory": "./",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
-  }
+  },
+  // Base de datos de pedidos, cuentas e inventario (se crea sola en el primer despliegue)
+  "d1_databases": [
+    { "binding": "DB", "database_name": "brumaaa-db" }
+  ],
+  "vars": {
+    "ADMIN_EMAILS": "brumaaa.contact@gmail.com",
+    "NEGOCIO_EMAIL": "brumaaa.contact@gmail.com"
+  },
+  "observability": { "enabled": true }
 }
