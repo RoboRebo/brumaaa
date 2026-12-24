@@ -1,0 +1,287 @@
+/* brumaaa · panel: editor de playeras (fotos, textos, fondo, inventario, orden) */
+(function () {
+  'use strict';
+  var MAX_BYTES = 1800000; // el servidor acepta hasta ~1.9 MB por foto
+  var TALLAS = ['S', 'M', 'L', 'XL'];
+  var FOTOS = [
+    { k: 'gancho', t: 'Colgada en el gancho', d: 'Es la que se ve en el riel de la tienda. Usa un PNG con fondo transparente para que se vea colgada como las demás.' },
+    { k: 'frente', t: 'Frente', d: 'Se ve al abrir los detalles de la playera.' },
+    { k: 'espalda', t: 'Espalda', d: 'Se ve al tocar “Espalda” en los detalles.' }
+  ];
+
+  window.brumaaaPlayeras = function (root, K) {
+    var h = K.h, api = K.api, fmt = K.fmt;
+    var E = { lista: null, temas: null, edit: null, dirty: false, msg: K.msg || '', err: '' };
+
+    function aviso() {
+      return [E.err ? h('p', { class: 'td-err', role: 'alert', text: E.err }) : null, E.msg ? h('p', { class: 'td-ok', role: 'status', text: E.msg }) : null];
+    }
+    function cargar() {
+      root.textContent = '';
+      root.appendChild(h('p', { class: 'td-hint', text: 'Cargando playeras…' }));
+      return api('admin/playeras').then(function (d) { E.lista = d.playeras; E.temas = d.temas; pintarLista(); }, function (e) { root.textContent = ''; root.appendChild(h('p', { class: 'td-err', text: e.message })); });
+    }
+
+    // ---------- Lista ----------
+    function totalPiezas(p) { return TALLAS.reduce(function (n, t) { return n + (p.stock[t] || 0); }, 0); }
+    function vistaPrevia(p, chica) {
+      var t = E.temas[p.theme] || E.temas.eggplant;
+      return h('div', { class: 'pe-thumb' + (chica ? ' is-sm' : ''), style: 'background:' + t.bg + ';color:' + t.ink },
+        p.img && p.img.gancho ? h('img', { src: p.img.gancho, alt: '' }) : h('span', { class: 'pe-thumb-empty', text: 'Sin foto' }));
+    }
+    function mover(ids, i, d) {
+      var j = i + d; if (j < 0 || j >= ids.length) return;
+      var x = ids[i]; ids[i] = ids[j]; ids[j] = x;
+      E.msg = ''; E.err = '';
+      api('admin/playeras/orden', { method: 'PUT', body: { ids: ids } }).then(function (r) { E.lista = r.playeras; E.msg = 'Orden guardado. Así se ven ahora en la tienda.'; pintarLista(); }, function (e) { E.err = e.message; pintarLista(); });
+    }
+    function pintarLista() {
+      root.textContent = '';
+      var visibles = E.lista.filter(function (p) { return !p.archived; });
+      var ocultas = E.lista.filter(function (p) { return p.archived; });
+      root.appendChild(h('div', { class: 'pe-head' },
+        h('div', null, h('h2', { class: 'pe-h2', text: 'Playeras' }), h('p', { class: 'td-hint', text: 'El orden de aquí es el orden de la tienda: la primera es la que se ve al entrar.' })),
+        h('button', { type: 'button', class: 'td-primary pe-add', onclick: function () { abrir(null); } }, '+ Agregar playera')));
+      root.appendChild(h('div', null, aviso()));
+      var ids = visibles.map(function (p) { return p.id; });
+      root.appendChild(h('div', { class: 'pe-grid' }, visibles.map(function (p, i) {
+        return h('article', { class: 'pe-card' },
+          h('button', { type: 'button', class: 'pe-open', onclick: function () { abrir(p); }, 'aria-label': 'Editar ' + p.name }, vistaPrevia(p)),
+          h('div', { class: 'pe-info' },
+            h('span', { class: 'pe-num', text: (i + 1 < 10 ? '0' : '') + (i + 1) }),
+            h('span', { class: 'pe-name', text: p.name }),
+            h('span', { class: 'td-hint', text: fmt(p.price) + ' · ' + totalPiezas(p) + ' pzas' + (p.active ? '' : ' · no se vende') })),
+          h('div', { class: 'pe-acts' },
+            h('button', { type: 'button', class: 'pe-mv', disabled: i === 0, 'aria-label': 'Mover ' + p.name + ' antes', title: 'Mover antes', onclick: function () { mover(ids, i, -1); } }, '←'),
+            h('button', { type: 'button', class: 'pe-mv', disabled: i === ids.length - 1, 'aria-label': 'Mover ' + p.name + ' después', title: 'Mover después', onclick: function () { mover(ids, i, 1); } }, '→'),
+            h('button', { type: 'button', class: 'td-secondary pe-edit', onclick: function () { abrir(p); } }, 'Editar')));
+      })));
+      if (ocultas.length) {
+        root.appendChild(h('h3', { class: 'td-h3', text: 'Ocultas (no aparecen en la tienda)' }));
+        root.appendChild(h('div', { class: 'pe-grid' }, ocultas.map(function (p) {
+          return h('article', { class: 'pe-card is-off' },
+            h('button', { type: 'button', class: 'pe-open', onclick: function () { abrir(p); }, 'aria-label': 'Editar ' + p.name }, vistaPrevia(p)),
+            h('div', { class: 'pe-info' }, h('span', { class: 'pe-name', text: p.name }), h('span', { class: 'td-hint', text: 'Oculta · ' + fmt(p.price) })),
+            h('div', { class: 'pe-acts' }, h('button', { type: 'button', class: 'td-secondary pe-edit', onclick: function () { abrir(p); } }, 'Editar')));
+        })));
+      }
+    }
+
+    // ---------- Fotos: se ajustan en el navegador antes de subirlas ----------
+    function leerImagen(file) {
+      return new Promise(function (ok, no) {
+        if (!file || !/^image\//.test(file.type || 'image/')) { no(new Error('Ese archivo no es una foto')); return; }
+        var url = URL.createObjectURL(file), im = new Image();
+        im.onload = function () { ok(im); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); };
+        im.onerror = function () { URL.revokeObjectURL(url); no(new Error('No se pudo abrir la foto. Prueba con JPG o PNG.')); };
+        im.src = url;
+      });
+    }
+    function lienzo(im, max) {
+      var s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.naturalWidth * s)); c.height = Math.max(1, Math.round(im.naturalHeight * s));
+      return c;
+    }
+    function aBlob(c, tipo, q) { return new Promise(function (ok) { c.toBlob(function (b) { ok(b); }, tipo, q); }); }
+    function tieneTransparencia(c) {
+      var x = c.getContext('2d'), w = c.width, hh = c.height;
+      var pts = [[0, 0], [w - 1, 0], [0, hh - 1], [w - 1, hh - 1], [Math.floor(w / 2), 0], [0, Math.floor(hh / 2)]];
+      return pts.some(function (p) { return x.getImageData(p[0], p[1], 1, 1).data[3] < 250; });
+    }
+    // Prepara la foto: tamaño adecuado y peso que el servidor acepte
+    function preparar(file, vista) {
+      return leerImagen(file).then(function (im) {
+        var max = vista === 'gancho' ? 1400 : 1600, intento = 0;
+        function va() {
+          var c = lienzo(im, max), x = c.getContext('2d');
+          if (vista !== 'gancho') { x.fillStyle = '#DED7C8'; x.fillRect(0, 0, c.width, c.height); }
+          x.drawImage(im, 0, 0, c.width, c.height);
+          var transp = vista === 'gancho' && tieneTransparencia(c);
+          var p = vista === 'gancho' ? aBlob(c, 'image/png').then(function (b) { return b && b.size <= MAX_BYTES ? b : aBlob(c, 'image/webp', 0.9); }) : aBlob(c, 'image/jpeg', 0.86);
+          return p.then(function (b) {
+            if (b && b.size <= MAX_BYTES) return { blob: b, transp: transp, canvas: c };
+            if (++intento > 5) throw new Error('La foto pesa demasiado. Intenta con una más pequeña.');
+            max = Math.round(max * 0.8); return va();
+          });
+        }
+        return va();
+      });
+    }
+    // Miniatura para los correos, recortada como las originales
+    function miniaturaCorreo(c) {
+      var W = 256, H = 244, m = document.createElement('canvas'); m.width = W; m.height = H;
+      var x = m.getContext('2d'), s = Math.max(W / c.width, H / c.height), w = c.width * s, hh = c.height * s;
+      x.fillStyle = '#DED7C8'; x.fillRect(0, 0, W, H);
+      x.drawImage(c, (W - w) / 2, (H - hh) / 2, w, hh);
+      return aBlob(m, 'image/jpeg', 0.82);
+    }
+    function subir(blob) {
+      return new Promise(function (ok, no) {
+        var r = new FileReader();
+        r.onload = function () { ok(String(r.result).split(',')[1] || ''); };
+        r.onerror = function () { no(new Error('No se pudo leer la foto')); };
+        r.readAsDataURL(blob);
+      }).then(function (data) { return api('admin/imagenes', { method: 'POST', body: { data: data } }); }).then(function (d) { return d.url; });
+    }
+
+    // ---------- Editor ----------
+    function abrir(p) {
+      E.msg = ''; E.err = ''; E.dirty = false;
+      E.edit = p ? JSON.parse(JSON.stringify(p)) : {
+        id: null, name: '', price: 649, color: '', descr: '', material: '100% Algodón Peinado', theme: 'eggplant', archived: false,
+        img: { gancho: '', frente: '', espalda: '', correo: '' }, stock: { S: 0, M: 0, L: 0, XL: 0 }
+      };
+      E.subiendo = 0;
+      pintarEditor();
+      window.scrollTo(0, 0);
+    }
+    function salir() {
+      if (E.dirty && !window.confirm('Tienes cambios sin guardar. ¿Salir de todos modos?')) return;
+      E.edit = null; E.dirty = false; E.msg = ''; E.err = ''; pintarLista(); window.scrollTo(0, 0);
+    }
+
+    function pintarEditor() {
+      var P = E.edit, nueva = !P.id;
+      root.textContent = '';
+      var prev = h('div', { class: 'pe-prev' });
+      function actualizarPrevia() {
+        var t = E.temas[P.theme] || E.temas.eggplant;
+        prev.style.background = t.bg; prev.style.color = t.ink;
+        prev.textContent = '';
+        prev.appendChild(h('span', { class: 'pe-ghost', style: 'color:' + t.ghost, text: P.name || 'NOMBRE' }));
+        prev.appendChild(P.img.gancho ? h('img', { class: 'pe-prev-img', src: P.img.gancho, alt: 'Vista previa de ' + (P.name || 'la playera') }) : h('span', { class: 'pe-prev-empty', text: 'Aquí verás la playera colgada' }));
+        prev.appendChild(h('span', { class: 'pe-prev-name', text: P.name || 'Nombre de la playera' }));
+        prev.appendChild(h('span', { class: 'pe-prev-meta', text: (P.color ? P.color + ' · ' : '') + fmt(P.price) }));
+      }
+      function cambio() { E.dirty = true; actualizarPrevia(); }
+
+      // Fotos
+      var fotos = h('div', { class: 'pe-fotos' }, FOTOS.map(function (f) {
+        var estado = h('p', { class: 'td-hint pe-estado', role: 'status' });
+        var file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/*', class: 'pe-file', 'aria-label': 'Elegir foto: ' + f.t });
+        var caja = h('div', { class: 'pe-drop' + (f.k === 'gancho' ? ' is-gancho' : '') });
+        var pick = h('button', { type: 'button', class: 'td-secondary pe-pick', onclick: function () { file.click(); } });
+        function pintarCaja() {
+          caja.textContent = '';
+          pick.textContent = P.img[f.k] ? 'Cambiar foto' : 'Elegir foto';
+          if (f.k === 'gancho') { var t = E.temas[P.theme] || E.temas.eggplant; caja.style.background = t.bg; } else caja.style.background = '';
+          caja.appendChild(P.img[f.k] ? h('img', { src: P.img[f.k], alt: f.t }) : h('span', { class: 'pe-drop-empty', text: 'Arrastra una foto aquí o toca “Elegir foto”' }));
+        }
+        function usar(fl) {
+          if (!fl) return;
+          E.err = ''; estado.textContent = 'Preparando la foto…'; E.subiendo++; botonGuardar();
+          preparar(fl, f.k).then(function (r) {
+            estado.textContent = 'Subiendo…';
+            var tareas = [subir(r.blob)];
+            if (f.k === 'frente') tareas.push(miniaturaCorreo(r.canvas).then(subir));
+            return Promise.all(tareas).then(function (urls) {
+              P.img[f.k] = urls[0];
+              if (urls[1]) P.img.correo = urls[1];
+              estado.textContent = f.k === 'gancho' && !r.transp ? 'Lista. Ojo: esta foto no tiene fondo transparente, así que en el riel se verá con su fondo.' : 'Foto lista. Recuerda guardar los cambios.';
+              pintarCaja(); cambio();
+            });
+          }).catch(function (e) { estado.textContent = ''; E.err = e.message; pintarAviso(); })
+            .then(function () { E.subiendo--; botonGuardar(); file.value = ''; });
+        }
+        file.addEventListener('change', function () { usar(file.files && file.files[0]); });
+        caja.addEventListener('dragover', function (e) { e.preventDefault(); caja.classList.add('is-over'); });
+        caja.addEventListener('dragleave', function () { caja.classList.remove('is-over'); });
+        caja.addEventListener('drop', function (e) { e.preventDefault(); caja.classList.remove('is-over'); usar(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); });
+        caja.addEventListener('click', function () { file.click(); });
+        pintarCaja();
+        f.repintar = pintarCaja;
+        return h('div', { class: 'pe-foto' },
+          h('span', { class: 'td-lbl', text: f.t }), caja,
+          h('span', { class: 'td-hint', text: f.d }),
+          pick, file, estado);
+      }));
+
+      function campo(label, el, hint) { return h('label', { class: 'td-field' }, h('span', { class: 'td-lbl', text: label }), el, hint ? h('span', { class: 'td-hint', text: hint }) : null); }
+      function texto(k, attrs) {
+        var i = h('input', Object.assign({ class: 'td-in', value: P[k] == null ? '' : P[k] }, attrs || {}));
+        i.addEventListener('input', function () { P[k] = attrs && attrs.type === 'number' ? +i.value : i.value; cambio(); });
+        return i;
+      }
+      var descr = h('textarea', { class: 'td-in', rows: 3, maxlength: 300 }); descr.value = P.descr || '';
+      descr.addEventListener('input', function () { P.descr = descr.value; cambio(); });
+
+      // Fondo
+      var fondos = h('div', { class: 'pe-temas', role: 'radiogroup', 'aria-label': 'Fondo en la tienda' }, Object.keys(E.temas).map(function (k) {
+        var t = E.temas[k];
+        var r = h('input', { type: 'radio', name: 'pe-tema', value: k, checked: P.theme === k });
+        r.addEventListener('change', function () { P.theme = k; FOTOS[0].repintar(); cambio(); });
+        return h('label', { class: 'pe-tema' }, r, h('span', { class: 'pe-sw', style: 'background:' + t.bg }), h('span', { text: t.nombre }));
+      }));
+
+      // Inventario
+      var inv = h('div', { class: 'pe-inv' }, TALLAS.map(function (t) {
+        var i = h('input', { class: 'td-in', type: 'number', min: 0, step: 1, value: P.stock[t] || 0, inputmode: 'numeric', 'aria-label': 'Piezas talla ' + t });
+        i.addEventListener('input', function () { P.stock[t] = +i.value; E.dirty = true; });
+        return h('label', { class: 'td-field' }, h('span', { class: 'td-lbl', text: 'Talla ' + t }), i);
+      }));
+
+      var mostrar = null;
+      if (!nueva) {
+        mostrar = h('input', { type: 'checkbox', checked: !P.archived });
+        mostrar.addEventListener('change', function () { P.archived = !mostrar.checked; E.dirty = true; });
+      }
+
+      var avisoBox = h('div');
+      function pintarAviso() { avisoBox.textContent = ''; aviso().forEach(function (x) { if (x) avisoBox.appendChild(x); }); }
+      var guardar = h('button', { type: 'submit', class: 'td-primary' }, nueva ? 'Agregar a la tienda' : 'Guardar cambios');
+      function botonGuardar() { guardar.disabled = E.subiendo > 0 || E.guardando; guardar.textContent = E.subiendo > 0 ? 'Esperando fotos…' : E.guardando ? 'Guardando…' : nueva ? 'Agregar a la tienda' : 'Guardar cambios'; }
+
+      var form = h('form', { class: 'pe-form', novalidate: true, onsubmit: function (e) {
+        e.preventDefault();
+        E.err = ''; E.msg = '';
+        var falta = !P.name.trim() ? 'Escribe el nombre de la playera' : !(P.price >= 1) ? 'Escribe un precio válido'
+          : !P.img.gancho ? 'Falta la foto de la playera colgada' : !P.img.frente ? 'Falta la foto de frente' : !P.img.espalda ? 'Falta la foto de espalda' : '';
+        if (falta) { E.err = falta; pintarAviso(); avisoBox.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+        E.guardando = true; botonGuardar();
+        var body = { name: P.name.trim(), price: P.price, color: P.color, descr: P.descr, material: P.material, theme: P.theme, img: P.img, stock: P.stock, archived: P.archived };
+        api(nueva ? 'admin/playeras' : 'admin/playeras/' + P.id, { method: nueva ? 'POST' : 'PUT', body: body }).then(function (d) {
+          E.lista = d.playeras; E.edit = null; E.dirty = false; E.guardando = false;
+          E.msg = nueva ? 'Listo: ' + body.name + ' ya está en la tienda.' : P.archived ? 'Guardado. ' + body.name + ' quedó oculta.' : 'Guardado. Los cambios ya se ven en la tienda.';
+          pintarLista(); window.scrollTo(0, 0);
+        }, function (er) { E.guardando = false; botonGuardar(); E.err = er.message; pintarAviso(); avisoBox.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+      } },
+        h('section', { class: 'pe-sec' }, h('h3', { class: 'td-h3', text: '1. Fotos' }), fotos),
+        h('section', { class: 'pe-sec' }, h('h3', { class: 'td-h3', text: '2. Datos' }),
+          h('div', { class: 'td-grid' },
+            campo('Nombre', texto('name', { maxlength: 40, required: true, placeholder: 'Ej. ORIGEN' }), 'Así aparece en la tienda y en los correos.'),
+            campo('Precio (MXN)', texto('price', { type: 'number', min: 1, step: 1, required: true, inputmode: 'numeric' })),
+            campo('Color de la prenda', texto('color', { maxlength: 60, placeholder: 'Ej. Beige Hueso' })),
+            campo('Material', texto('material', { maxlength: 80 }))),
+          campo('Descripción', descr, 'Se ve en los detalles de la playera.')),
+        h('section', { class: 'pe-sec' }, h('h3', { class: 'td-h3', text: '3. Fondo en la tienda' }), h('p', { class: 'td-hint', text: 'Es el color de toda la sección cuando esta playera está al frente.' }), fondos),
+        h('section', { class: 'pe-sec' }, h('h3', { class: 'td-h3', text: '4. Inventario' }), inv),
+        mostrar ? h('section', { class: 'pe-sec' }, h('h3', { class: 'td-h3', text: '5. ¿Se ve en la tienda?' }),
+          h('label', { class: 'ad-check' }, mostrar, h('span', { text: 'Mostrar esta playera en la tienda' })),
+          h('p', { class: 'td-hint', text: 'Si la ocultas, deja de aparecer en la tienda pero no se borra: la puedes volver a mostrar cuando quieras.' })) : null,
+        avisoBox,
+        h('div', { class: 'pe-bar' }, guardar, h('button', { type: 'button', class: 'td-secondary', onclick: salir }, 'Cancelar')),
+        !nueva && P.archived ? h('section', { class: 'pe-danger' },
+          h('h3', { class: 'td-h3', text: 'Eliminar playera' }),
+          h('p', { class: 'td-hint', text: 'Se borra para siempre. Los pedidos que ya se hicieron con ella no se pierden.' }),
+          h('button', { type: 'button', class: 'td-secondary', onclick: function () {
+            if (!window.confirm('¿Eliminar ' + P.name + ' para siempre? Esto no se puede deshacer.')) return;
+            api('admin/playeras/' + P.id, { method: 'DELETE' }).then(function (d) { E.lista = d.playeras; E.edit = null; E.dirty = false; E.msg = P.name + ' se eliminó.'; pintarLista(); window.scrollTo(0, 0); },
+              function (er) { E.err = er.message; pintarAviso(); });
+          } }, 'Eliminar para siempre')) : null);
+
+      root.appendChild(h('button', { type: 'button', class: 'td-link pe-back', onclick: salir }, '← Volver a playeras'));
+      root.appendChild(h('h2', { class: 'pe-h2', text: nueva ? 'Nueva playera' : 'Editar ' + P.name }));
+      root.appendChild(h('div', { class: 'pe-layout' }, form, h('aside', { class: 'pe-side' }, h('span', { class: 'td-lbl', text: 'Así se verá en la tienda' }), prev)));
+      actualizarPrevia(); pintarAviso(); botonGuardar();
+    }
+
+    // El panel pregunta esto antes de cambiar de pestaña
+    window.brumaaaPlayerasSalir = function () {
+      if (E.edit && E.dirty && !window.confirm('Tienes cambios sin guardar en la playera. ¿Salir de todos modos?')) return false;
+      E.edit = null; E.dirty = false; return true;
+    };
+    window.onbeforeunload = function (e) { if (E.edit && E.dirty) { e.preventDefault(); e.returnValue = ''; return ''; } };
+    cargar();
+  };
+})();

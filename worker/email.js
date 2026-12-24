@@ -130,9 +130,11 @@ function seccion(titulo) {
 
 function itemsTable(o, site) {
   const rows = o.items.map((it) => {
-    const foto = FOTOS[it.name];
+    // Foto guardada en el pedido (playeras editadas en el panel) o, en pedidos viejos, la original
+    const propia = typeof it.foto === 'string' && /^(img\/[a-z0-9-]+\.(png|jpg|webp)|\/api\/img\/[0-9a-f]{64})$/.test(it.foto) ? it.foto.replace(/^\//, '') : '';
+    const foto = propia || (FOTOS[it.name] ? `img/${FOTOS[it.name]}-correo.jpg` : '');
     return `<tr>
-<td width="76" style="padding:10px 14px 10px 0;vertical-align:middle">${foto ? `<img src="${esc(site)}/img/${foto}-correo.jpg" width="64" height="61" alt="" style="display:block;width:64px;height:auto;border-radius:12px;border:0">` : ''}</td>
+<td width="76" style="padding:10px 14px 10px 0;vertical-align:middle">${foto ? `<img src="${esc(site)}/${foto}" width="64" height="61" alt="" style="display:block;width:64px;height:auto;border-radius:12px;border:0">` : ''}</td>
 <td style="padding:10px 0;vertical-align:middle;font:400 15px/1.45 ${SANS};color:${C.negro}">
 <span style="font:400 18px ${SERIF};color:${C.berenjena}">${esc(it.name || it.title)}</span><br>
 <span style="font-size:13px;color:${C.violeta}">Talla ${esc(it.size)} · ${esc(it.qty)} ${it.qty === 1 ? 'pieza' : 'piezas'}${it.qty > 1 ? `<br>${money(it.price)} c/u` : ''}</span></td>

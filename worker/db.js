@@ -14,8 +14,39 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS orders_user ON orders (user_id, created_at)`,
   `CREATE TABLE IF NOT EXISTS order_events (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL, at INTEGER NOT NULL, status TEXT NOT NULL, note TEXT)`,
   `CREATE INDEX IF NOT EXISTS order_events_order ON order_events (order_id, at)`,
-  `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, bytes INTEGER NOT NULL, created_at INTEGER NOT NULL)`
 ];
+
+// Columnas que se agregaron después (para el editor de playeras). Si ya existen, se ignora el error.
+const COLUMNAS_NUEVAS = [
+  'ALTER TABLE products ADD COLUMN color TEXT',
+  'ALTER TABLE products ADD COLUMN descr TEXT',
+  'ALTER TABLE products ADD COLUMN material TEXT',
+  'ALTER TABLE products ADD COLUMN theme TEXT',
+  'ALTER TABLE products ADD COLUMN img_gancho TEXT',
+  'ALTER TABLE products ADD COLUMN img_frente TEXT',
+  'ALTER TABLE products ADD COLUMN img_espalda TEXT',
+  'ALTER TABLE products ADD COLUMN img_correo TEXT',
+  'ALTER TABLE products ADD COLUMN archived INTEGER NOT NULL DEFAULT 0'
+];
+
+// Fondos de la tienda (solo colores de la paleta). La página usa estos valores tal cual.
+export const TEMAS = {
+  eggplant: { nombre: 'Eggplant', mode: 'dark', bg: '#643A4C', ink: '#DED7C8', line: '#DED7C8', ghost: 'rgba(222,215,200,.09)', rule: 'rgba(222,215,200,.45)' },
+  turtledove: { nombre: 'Turtledove', mode: 'light', bg: '#DED7C8', ink: '#352B30', line: '#352B30', ghost: 'rgba(97,63,76,.10)', rule: 'rgba(53,43,48,.45)' },
+  mauve: { nombre: 'Deauville Mauve', mode: 'light', bg: '#AF9294', ink: '#352B30', line: '#352B30', ghost: 'rgba(97,63,76,.18)', rule: 'rgba(53,43,48,.5)' },
+  violets: { nombre: 'Crushed Violets', mode: 'dark', bg: '#613F4C', ink: '#DED7C8', line: '#DED7C8', ghost: 'rgba(222,215,200,.09)', rule: 'rgba(222,215,200,.45)' },
+  blackhole: { nombre: 'Black Hole', mode: 'dark', bg: '#352B30', ink: '#DED7C8', line: '#DED7C8', ghost: 'rgba(222,215,200,.08)', rule: 'rgba(222,215,200,.4)' }
+};
+
+// Lo que ya tenían las 3 playeras originales (así la tienda se ve igual tras la actualización)
+const DETALLES_INICIALES = {
+  p1: { color: 'Beige Hueso', descr: 'Bordado de oso y frase en serigrafía.', theme: 'eggplant', img: 'origen' },
+  p2: { color: 'Negro Dye', descr: 'Bordado de oso y frase en serigrafía.', theme: 'turtledove', img: 'trazo-latente' },
+  p3: { color: 'Beige Hueso', descr: 'Oso y 18:01 en serigrafía.', theme: 'mauve', img: '1801' }
+};
+export const MATERIAL_INICIAL = '100% Algodón Peinado';
 
 const PRODUCTOS_INICIALES = [
   { id: 'p1', name: 'ORIGEN', title: 'Playera ORIGEN', price: 649, sort: 1 },
@@ -50,6 +81,15 @@ export function ensureDb(env) {
       }
       seed.push(env.DB.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind('tienda', JSON.stringify(AJUSTES_INICIALES)));
       await env.DB.batch(seed);
+      const cols = new Set((await env.DB.prepare('PRAGMA table_info(products)').all()).results.map((c) => c.name));
+      for (const q of COLUMNAS_NUEVAS) {
+        if (cols.has(q.split(' ')[5])) continue;
+        try { await env.DB.prepare(q).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+      }
+      // Rellena los detalles de las playeras originales solo si todavía no los tienen
+      await env.DB.batch(Object.entries(DETALLES_INICIALES).map(([id, d]) => env.DB.prepare(
+        'UPDATE products SET color = ?, descr = ?, material = ?, theme = ?, img_gancho = ?, img_frente = ?, img_espalda = ?, img_correo = ? WHERE id = ? AND img_gancho IS NULL'
+      ).bind(d.color, d.descr, MATERIAL_INICIAL, d.theme, `img/${d.img}-gancho.png`, `img/${d.img}-frente.jpg`, `img/${d.img}-espalda.jpg`, `img/${d.img}-correo.jpg`, id)));
     })().catch((e) => { listo = null; throw e; });
   }
   return listo;
@@ -65,14 +105,20 @@ export async function saveSettings(env, s) {
   await env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind('tienda', JSON.stringify(s)).run();
 }
 
-export async function getCatalog(env) {
-  const prods = (await env.DB.prepare('SELECT * FROM products ORDER BY sort, id').all()).results;
+// Catálogo: por defecto solo las playeras que se ven en la tienda; { todas: true } incluye las ocultas
+export async function getCatalog(env, { todas = false } = {}) {
+  const prods = (await env.DB.prepare(todas ? 'SELECT * FROM products ORDER BY archived, sort, id' : 'SELECT * FROM products WHERE archived = 0 ORDER BY sort, id').all()).results;
   const stock = (await env.DB.prepare('SELECT * FROM stock').all()).results;
   return prods.map((p) => {
     const s = {};
     for (const t of TALLAS) s[t] = 0;
     for (const r of stock) if (r.product_id === p.id && TALLAS.includes(r.size)) s[r.size] = r.qty;
-    return { id: p.id, name: p.name, title: p.title, price: p.price, active: !!p.active, stock: s };
+    return {
+      id: p.id, name: p.name, title: p.title, price: p.price, active: !!p.active, stock: s,
+      color: p.color || '', descr: p.descr || '', material: p.material || MATERIAL_INICIAL,
+      theme: TEMAS[p.theme] ? p.theme : 'eggplant', archived: !!p.archived,
+      img: { gancho: p.img_gancho || '', frente: p.img_frente || '', espalda: p.img_espalda || '', correo: p.img_correo || '' }
+    };
   });
 }
 

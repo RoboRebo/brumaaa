@@ -199,6 +199,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 /* ===== 3. El oso: la noche, donde termina el cable ===== */
 #oso{position:relative;min-height:100vh;min-height:100svh;scroll-snap-align:start;padding:calc(var(--hh) + 40px) 24px 96px;display:flex;align-items:center;overflow:hidden;background:#352B30;color:#DED7C8;--c:#DED7C8}
 #oso button:focus-visible{outline-color:#DED7C8}
+.b-shirt.is-wait{opacity:0;visibility:hidden;pointer-events:none}
 .oso-in{position:relative;z-index:1;width:100%;max-width:1312px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:40px 56px}
 .oso-text{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:22px}
 .oso-text h2{margin:0;font:400 clamp(48px,7vw,104px)/.95 'Federo',serif}
@@ -294,7 +295,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 <svg class="cable" aria-hidden="true"><path class="c-main"></path><path class="c-shine"></path></svg>
 
 <div class="rail-box" id="rail">
-<div class="counter" aria-hidden="true"><span class="curNum">01</span><i></i><span>03</span></div>
+<div class="counter" aria-hidden="true"><span class="curNum">01</span><i></i><span class="curTotal">03</span></div>
 <button type="button" class="b-shirt" id="shirt-p1" aria-label="Traer al frente: Origen">
 <svg class="hook" aria-hidden="true" viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 30V15c0-2 3.5-2.5 3.5-6.5a3.5 3.5 0 0 0-7 0c0 0.9 0.3 1.6 0.8 2.1"></path></svg>
 <img src="img/origen-gancho.png" alt="Origen, de frente">
@@ -310,7 +311,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 </div>
 
 <div class="info" id="browse">
-<p class="lbl" style="margin:0"><span class="curNum">01</span> / 03</p>
+<p class="lbl" style="margin:0"><span class="curNum">01</span> / <span class="curTotal">03</span></p>
 <h2 class="curName">ORIGEN</h2>
 <span class="dash" aria-hidden="true"></span>
 <button type="button" class="b-cta lbl" id="openDetail" aria-haspopup="dialog" aria-controls="detail">Ver detalles
@@ -318,7 +319,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 </button>
 <div class="nav-row">
 <button type="button" class="b-arrow b-prev" aria-label="Playera anterior"><svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M25 6H1M6 1L1 6l5 5"></path></svg></button>
-<span class="lbl"><span class="curNum">01</span> / 03</span>
+<span class="lbl"><span class="curNum">01</span> / <span class="curTotal">03</span></span>
 <button type="button" class="b-arrow b-next" aria-label="Playera siguiente"><svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h24M20 1l5 5-5 5"></path></svg></button>
 </div>
 </div>
@@ -366,7 +367,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 </button>
 <div class="d-head">
 <h2 class="curName" id="detailName">ORIGEN</h2>
-<span class="lbl" style="white-space:nowrap"><span class="curNum">01</span> / 03</span>
+<span class="lbl" style="white-space:nowrap"><span class="curNum">01</span> / <span class="curTotal">03</span></span>
 </div>
 <div class="tabs" role="group" aria-label="Vista">
 <button type="button" class="b-tab lbl" data-side="front" aria-pressed="true">01 / Frente</button>
@@ -374,7 +375,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 </div>
 <p id="curDesc">Bordado de oso y frase en serigrafía.</p>
 <dl class="specs">
-<dt>Material</dt><dd>100% Algodón Peinado</dd>
+<dt>Material</dt><dd id="curMaterial">100% Algodón Peinado</dd>
 <dt>Color</dt><dd id="curColor">Beige Hueso</dd>
 <dt>Tallas</dt><dd>S / M / L / XL</dd>
 <dt>Precio</dt><dd id="curPrice">$649</dd>
@@ -390,13 +391,15 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 <p class="stock-note" id="stockNote" role="status" hidden></p>
 <div class="nav-row">
 <button type="button" class="b-arrow b-prev" aria-label="Playera anterior"><svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M25 6H1M6 1L1 6l5 5"></path></svg></button>
-<span class="lbl"><span class="curNum">01</span> / 03</span>
+<span class="lbl"><span class="curNum">01</span> / <span class="curTotal">03</span></span>
 <button type="button" class="b-arrow b-next" aria-label="Playera siguiente"><svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h24M20 1l5 5-5 5"></path></svg></button>
 </div>
 </div>
 </div>
 </div>
 
+<!-- El servidor llena esto con las playeras del panel (si no, se usan las de abajo) -->
+<script id="catalogo-inicial" type="application/json"></script>
 <script>
 (function () {
   'use strict';
@@ -404,6 +407,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 
   var PRICE = 649;
   // Cada playera trae su propio fondo dentro de la paleta
+  var MATERIAL = '100% Algodón Peinado';
   var info = [
     { key: 'p1', num: '01', name: 'ORIGEN', color: 'Beige Hueso', desc: 'Bordado de oso y frase en serigrafía.', img: 'origen', alt: 'Origen',
       theme: { mode: 'dark', bg: '#643A4C', ink: '#DED7C8', line: '#DED7C8', ghost: 'rgba(222,215,200,.09)', rule: 'rgba(222,215,200,.45)' } },
@@ -411,7 +415,45 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
       theme: { mode: 'light', bg: '#DED7C8', ink: '#352B30', line: '#352B30', ghost: 'rgba(97,63,76,.10)', rule: 'rgba(53,43,48,.45)' } },
     { key: 'p3', num: '03', name: '18:01', color: 'Beige Hueso', desc: 'Oso y 18:01 en serigrafía.', img: '1801', alt: '18:01',
       theme: { mode: 'light', bg: '#AF9294', ink: '#352B30', line: '#352B30', ghost: 'rgba(97,63,76,.18)', rule: 'rgba(53,43,48,.5)' } }
-  ];
+  ].map(function (it) {
+    it.material = MATERIAL;
+    it.fotos = { gancho: 'img/' + it.img + '-gancho.png', frente: 'img/' + it.img + '-frente.jpg', espalda: 'img/' + it.img + '-espalda.jpg' };
+    return it;
+  });
+  // Playeras editadas en el panel: llegan dentro de la página (ver worker/productos.js)
+  function desdeCatalogo(lista) {
+    var temaOk = function (t) { return t && typeof t.bg === 'string' && /^#[0-9A-Fa-f]{6}$/.test(t.bg); };
+    var fotoOk = function (u) { return typeof u === 'string' && /^(img\/[a-z0-9-]+\.(png|jpg|webp)|\/api\/img\/[0-9a-f]{64})$/.test(u); };
+    var out = [];
+    (Array.isArray(lista) ? lista : []).forEach(function (p) {
+      if (!p || typeof p.name !== 'string' || !p.img || !fotoOk(p.img.gancho) || !fotoOk(p.img.frente) || !fotoOk(p.img.espalda) || !temaOk(p.theme)) return;
+      out.push({ key: String(p.id).replace(/[^a-z0-9]/gi, ''), name: p.name, color: p.color || '', desc: p.descr || '', alt: p.name,
+        material: p.material || MATERIAL, theme: p.theme, fotos: { gancho: p.img.gancho, frente: p.img.frente, espalda: p.img.espalda } });
+    });
+    return out;
+  }
+  try {
+    var inicial = desdeCatalogo(JSON.parse(document.getElementById('catalogo-inicial').textContent || '[]'));
+    if (inicial.length) info = inicial;
+  } catch (e) {}
+  var N = info.length;
+  info.forEach(function (it, i) { it.num = (i + 1 < 10 ? '0' : '') + (i + 1); });
+  var TOTAL = (N < 10 ? '0' : '') + N;
+  // Arma los ganchos del riel con las playeras que haya (las de más de 3 esperan ocultas detrás)
+  (function () {
+    var railBox = document.getElementById('rail');
+    var molde = railBox.querySelector('.b-shirt .hook');
+    molde = molde ? molde.cloneNode(true) : null;
+    var viejos = railBox.querySelectorAll('.b-shirt');
+    for (var k = 0; k < viejos.length; k++) railBox.removeChild(viejos[k]);
+    info.forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'b-shirt'; b.id = 'shirt-' + it.key;
+      if (molde) b.appendChild(molde.cloneNode(true));
+      var im = document.createElement('img'); im.src = it.fotos.gancho; im.alt = it.alt + ', de frente';
+      b.appendChild(im); railBox.appendChild(b);
+    });
+  })();
   // Posiciones sobre el riel (en % de la caja del riel, proporción 5:4)
   var slots = [
     { left: '3%', top: '22.94%', w: '46%', z: 3 },
@@ -464,16 +506,21 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 
     info.forEach(function (it, i) {
       var el = document.getElementById('shirt-' + it.key);
-      var slot = (i - st.active + 3) % 3, s = slots[slot];
+      var slot = (i - st.active + N) % N, s = slots[Math.min(slot, 2)];
       var swing = st.hoverKey === it.key ? -24 : 0;
-      el.style.left = s.left; el.style.top = s.top; el.style.width = s.w; el.style.zIndex = s.z;
+      el.style.left = s.left; el.style.top = s.top; el.style.width = s.w; el.style.zIndex = slot > 2 ? 0 : s.z;
       el.style.transform = 'rotate(' + swing + 'deg)';
       el.classList.toggle('is-back', slot !== 0);
+      // Solo se ven 3 en el riel; las demás esperan detrás
+      el.classList.toggle('is-wait', slot > 2);
+      el.tabIndex = slot > 2 ? -1 : 0;
       el.setAttribute('aria-label', slot === 0 ? 'Ver detalles: ' + it.alt : 'Traer al frente: ' + it.alt);
     });
 
     $$('.curNum').forEach(function (e) { e.textContent = cur.num; });
     $$('.curName').forEach(function (e) { e.textContent = cur.name; });
+    $$('.curTotal').forEach(function (e) { e.textContent = TOTAL; });
+    $('#curMaterial').textContent = cur.material || MATERIAL;
     $('#curDesc').textContent = cur.desc;
     $('#curColor').textContent = cur.color;
 
@@ -495,7 +542,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     root.classList.toggle('is-locked', st.detail);
     var side = st.side === 'front' ? 'frente' : 'espalda';
     var img = $('#detailImg');
-    var nextSrc = 'img/' + cur.img + '-' + side + '.jpg';
+    var nextSrc = st.side === 'front' ? cur.fotos.frente : cur.fotos.espalda;
     if (img.getAttribute('src') !== nextSrc) { img.src = nextSrc; replay(img, 'img-swap'); }
     img.alt = cur.alt + ', vista de ' + side;
     $$('.b-tab').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-side') === st.side ? 'true' : 'false'); });
@@ -602,7 +649,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 
   // ---------- Navegación entre playeras ----------
   function goTo(i) {
-    i = (i + 3) % 3;
+    i = (i + N) % N;
     if (i === st.active) return;
     set({ active: i, side: 'front', hoverKey: null });
   }
@@ -621,7 +668,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     el.addEventListener('mouseleave', function () { if (canHover) set({ hoverKey: null }); });
     el.addEventListener('click', function () {
       if (swiped) { swiped = false; return; }
-      if ((i - st.active + 3) % 3 === 0) openDetail(); else goTo(i);
+      if (i === st.active) openDetail(); else goTo(i);
     });
     el.addEventListener('animationend', function (e) { if (e.animationName === 'hangerSwing') el.classList.remove('is-swinging'); });
   });
@@ -678,9 +725,9 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     setCatalog: function (list) {
       catalog = {};
       (list || []).forEach(function (p) { catalog[p.name] = p; });
-      // Ajusta la bolsa a lo que de verdad hay
+      // Ajusta la bolsa a lo que de verdad hay (y quita playeras que ya no están en la tienda)
       var fixed = [];
-      st.cart.forEach(function (c) { var max = stockOf(c.name, c.size); if (max > 0) fixed.push({ name: c.name, size: c.size, qty: Math.min(c.qty, max) }); });
+      st.cart.forEach(function (c) { if (!catalog[c.name]) return; var max = stockOf(c.name, c.size); if (max > 0) fixed.push({ name: c.name, size: c.size, qty: Math.min(c.qty, max) }); });
       set({ cart: fixed });
     }
   };

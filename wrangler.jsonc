@@ -9,7 +9,7 @@
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/", "/index.html"]
   },
   // Base de datos de pedidos, cuentas e inventario (se crea sola en el primer despliegue)
   "d1_databases": [

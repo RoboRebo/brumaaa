@@ -92,12 +92,15 @@
   // ---------- estructura ----------
   function render() {
     app.textContent = '';
-    app.appendChild(h('div', { class: 'ad-tabs', role: 'tablist' }, [['pedidos', 'Pedidos'], ['inventario', 'Inventario'], ['ajustes', 'Ajustes']].map(function (t) {
-      return h('button', { type: 'button', role: 'tab', 'aria-selected': A.tab === t[0] ? 'true' : 'false', onclick: function () { A.tab = t[0]; A.msg = A.err = ''; render(); } }, t[1]);
+    app.appendChild(h('div', { class: 'ad-tabs', role: 'tablist' }, [['pedidos', 'Pedidos'], ['playeras', 'Playeras'], ['inventario', 'Inventario'], ['ajustes', 'Ajustes']].map(function (t) {
+      return h('button', { type: 'button', role: 'tab', 'aria-selected': A.tab === t[0] ? 'true' : 'false', onclick: function () {
+        if (A.tab === 'playeras' && t[0] !== 'playeras' && window.brumaaaPlayerasSalir && !window.brumaaaPlayerasSalir()) return;
+        A.tab = t[0]; A.msg = A.err = ''; render();
+      } }, t[1]);
     })));
     var body = h('div');
     app.appendChild(body);
-    ({ pedidos: pedidosView, inventario: inventarioView, ajustes: ajustesView })[A.tab](body);
+    ({ pedidos: pedidosView, playeras: playerasView, inventario: inventarioView, ajustes: ajustesView })[A.tab](body);
   }
 
   // ---------- pedidos ----------
@@ -208,6 +211,12 @@
   }
 
   // ---------- inventario ----------
+  // Editor de playeras (admin-playeras.js)
+  function playerasView(root) {
+    if (!window.brumaaaPlayeras) { root.appendChild(h('p', { class: 'td-err', text: 'No se pudo cargar el editor. Recarga la página.' })); return; }
+    window.brumaaaPlayeras(root, { h: h, api: api, fmt: fmt });
+  }
+
   function inventarioView(root) {
     root.appendChild(h('p', { class: 'td-hint', text: 'Las piezas de pedidos pendientes de pago ya están apartadas y no aparecen aquí. Si un pedido se cancela, regresan solas.' }));
     var wrap = h('div', { class: 'ad-inv-wrap' }, h('p', { class: 'td-hint', text: 'Cargando…' }));

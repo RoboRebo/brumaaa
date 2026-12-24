@@ -65,7 +65,7 @@ export async function createOrder(env, ctx, body, user, site) {
     if (!p || !p.active || !TALLAS.includes(it.size) || !Number.isInteger(qty) || qty < 1 || qty > 20) throw new HttpError(400, 'Hay un producto no válido en la bolsa');
     const k = p.id + '|' + it.size;
     const prev = juntos.get(k);
-    juntos.set(k, { id: p.id, name: p.name, title: p.title, size: it.size, price: p.price, qty: (prev ? prev.qty : 0) + qty });
+    juntos.set(k, { id: p.id, name: p.name, title: p.title, size: it.size, price: p.price, qty: (prev ? prev.qty : 0) + qty, foto: (p.img && (p.img.correo || p.img.frente)) || '' });
   }
   const items = [...juntos.values()];
 

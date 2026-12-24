@@ -1,6 +1,7 @@
 // Worker de brumaaa: sirve la página (archivos estáticos) y la API de la tienda (/api/*)
 // Secretos en Cloudflare: MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET (opcional), RESEND_API_KEY, ADMIN_SETUP_CODE
 // Variables en wrangler.jsonc: ADMIN_EMAILS, NEGOCIO_EMAIL, MAIL_FROM (opcional), SITE_URL (opcional)
+import { adminPlayeras, subirFoto, servirFoto, catalogoPublico, paginaConCatalogo } from './productos.js';
 import { costoEnvio } from './envio.js';
 import { HttpError, json, readJson, now, email as vEmail, str, address, siteUrl, randomToken, sha256hex, TALLAS, ESTADOS } from './util.js';
 import { ensureDb, getCatalog, getSettings, saveSettings, expireStale } from './db.js';
@@ -28,6 +29,10 @@ async function api(request, env, ctx, url) {
   const m = request.method;
   const site = siteUrl(env, request);
 
+  // Fotos de las playeras subidas desde el panel
+  const foto = p.match(/^\/api\/img\/([0-9a-f]{64})$/);
+  if (foto && (m === 'GET' || m === 'HEAD')) return servirFoto(env, ctx, request, foto[1]);
+
   // Webhook de Mercado Pago: responde rápido y verifica el pago directo con la API
   if (p === '/api/webhooks/mercadopago') {
     if (m !== 'POST') return json(405, { error: 'Método no permitido' });
@@ -47,7 +52,7 @@ async function api(request, env, ctx, url) {
   if (p === '/api/catalogo' && m === 'GET') {
     await expireStale(env);
     const s = await getSettings(env);
-    return json(200, { productos: await getCatalog(env), envio: { local: s.envio_local, nacional: s.envio_nacional }, tallas: TALLAS });
+    return json(200, { productos: catalogoPublico(await getCatalog(env)), envio: { local: s.envio_local, nacional: s.envio_nacional }, tallas: TALLAS });
   }
   // Costo de envío para una dirección (el pedido lo vuelve a calcular en el servidor)
   if (p === '/api/envio' && m === 'POST') {
@@ -190,6 +195,11 @@ async function api(request, env, ctx, url) {
         return json(200, { pedido: { ...(await orders.publicOrder(env, act)), admin_note: act.admin_note, mp_payment_id: act.mp_payment_id, link: orders.orderLink(site, act) } });
       }
     }
+    if (p === '/api/admin/imagenes' && m === 'POST') return json(200, await subirFoto(env, await readJson(request)));
+    if (p.startsWith('/api/admin/playeras')) {
+      const r = await adminPlayeras(env, request, p, m, readJson);
+      if (r) return r;
+    }
     if (p === '/api/admin/inventario' && m === 'GET') return json(200, { productos: await getCatalog(env) });
     if (p === '/api/admin/inventario' && m === 'PUT') {
       const b = await readJson(request);
@@ -240,7 +250,12 @@ export default {
         return json(500, { error: 'Algo salió mal. Intenta de nuevo en un momento.' });
       }
     }
-    // Todo lo demás es la página: index.html, admin.html, img/, etc.
+    // La página principal lleva el catálogo adentro (playeras, fotos y fondos que se editan en el panel)
+    if ((url.pathname === '/' || url.pathname === '/index.html') && (request.method === 'GET' || request.method === 'HEAD')) {
+      try { await ensureDb(env); return await paginaConCatalogo(env, request); }
+      catch (e) { console.error('No se pudo armar la página con el catálogo', e && e.message); }
+    }
+    // Todo lo demás es la página: admin.html, img/, etc.
     return env.ASSETS.fetch(request);
   }
 };
