@@ -97,6 +97,25 @@
     return h('label', { class: 'td-field' }, h('span', { class: 'td-lbl', text: label }), input, hint ? h('span', { class: 'td-hint', text: hint }) : null);
   }
   function input(name, attrs) { return h('input', Object.assign({ name: name, class: 'td-in' }, attrs || {})); }
+  // Casilla de contraseña con botón para mostrarla u ocultarla
+  var OJO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var OJO_NO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  function pwd(el) {
+    var btn = h('button', { type: 'button', class: 'td-eye', 'aria-label': 'Mostrar contraseña', 'aria-pressed': 'false' });
+    btn.innerHTML = OJO;
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      var ver = el.type === 'password';
+      el.type = ver ? 'text' : 'password';
+      btn.innerHTML = ver ? OJO_NO : OJO;
+      btn.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      btn.setAttribute('aria-pressed', ver ? 'true' : 'false');
+      var fin = el.value.length; el.focus({ preventScroll: true });
+      try { el.setSelectionRange(fin, fin); } catch (x) {}
+    });
+    return h('span', { class: 'td-pwd' }, el, btn);
+  }
+
   function primary(text, attrs) { return h('button', Object.assign({ type: 'submit', class: 'td-primary' }, attrs || {}), text); }
   function busyWrap(promise) {
     S.busy = true; S.error = ''; draw();
@@ -112,7 +131,7 @@
         .then(function (d) { S.user = d.user; after(); }, function () {});
     } },
       field('Correo', input('email', { type: 'email', required: true, autocomplete: 'email' })),
-      field('Contraseña', input('password', { type: 'password', required: true, autocomplete: 'current-password' })),
+      field('Contraseña', pwd(input('password', { type: 'password', required: true, autocomplete: 'current-password' }))),
       errorBox(),
       primary(S.busy ? 'Entrando…' : 'Iniciar sesión', { disabled: S.busy }),
       h('button', { type: 'button', class: 'td-link', onclick: function () { open(forgotView); } }, '¿Olvidaste tu contraseña?'));
@@ -130,8 +149,8 @@
     } },
       field('Nombre', input('name', { required: true, autocomplete: 'name', maxlength: 100 })),
       field('Correo', input('email', { type: 'email', required: true, autocomplete: 'email' })),
-      field('Contraseña', input('password', { type: 'password', required: true, minlength: 8, autocomplete: 'new-password' }), 'Mínimo 8 caracteres'),
-      S.showAdminCode ? field('Código de administrador', input('adminCode', { type: 'password', autocomplete: 'off' })) : null,
+      field('Contraseña', pwd(input('password', { type: 'password', required: true, minlength: 8, autocomplete: 'new-password' })), 'Mínimo 8 caracteres'),
+      S.showAdminCode ? field('Código de administrador', pwd(input('adminCode', { type: 'password', autocomplete: 'off' }))) : null,
       errorBox(),
       primary(S.busy ? 'Creando cuenta…' : 'Crear cuenta', { disabled: S.busy }));
   }
@@ -158,7 +177,7 @@
         busyWrap(api('cuenta/restablecer', { method: 'POST', body: { token: token, password: e.target.password.value } }))
           .then(function () { return loadUser(); }).then(function () { open(accountView); }, function () {});
       } },
-        field('Nueva contraseña', input('password', { type: 'password', required: true, minlength: 8, autocomplete: 'new-password' }), 'Mínimo 8 caracteres'),
+        field('Nueva contraseña', pwd(input('password', { type: 'password', required: true, minlength: 8, autocomplete: 'new-password' })), 'Mínimo 8 caracteres'),
         errorBox(),
         primary(S.busy ? 'Guardando…' : 'Guardar contraseña', { disabled: S.busy })));
     };

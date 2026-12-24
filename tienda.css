@@ -98,3 +98,11 @@ select.td-in{appearance:auto}
 .td-block{display:block;margin-top:2px;font-size:12px;max-width:34ch}
 .td-pol{margin:0}
 .td-pol a{color:#643A4C;text-decoration:underline;text-decoration-color:#AF9294;text-underline-offset:3px}
+
+/* Contraseña con botón de mostrar/ocultar */
+.td-pwd{position:relative;display:block}
+.td-pwd .td-in{width:100%;padding-right:52px}
+.td-pwd .td-in::-ms-reveal{display:none}
+.td-eye{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:999px;background:transparent;color:#613F4C;cursor:pointer;padding:0}
+.td-eye:hover{background:rgba(175,146,148,.22)}
+.td-eye:focus-visible{outline:2px solid #643A4C;outline-offset:1px}
