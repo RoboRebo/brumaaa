@@ -46,7 +46,19 @@
   var dlg = h('dialog', { class: 'td', 'aria-labelledby': 'tdTitle' });
   var box = h('div', { class: 'td-box' });
   dlg.appendChild(box);
-  dlg.addEventListener('click', function (e) { if (e.target === dlg) close(); });
+  // Solo se cierra si el clic EMPEZÓ y TERMINÓ fuera de la ventana. Así, seleccionar texto
+  // arrastrando dentro de una casilla y soltar fuera ya no cierra la ventana.
+  var downFuera = false;
+  dlg.addEventListener('pointerdown', function (e) { downFuera = e.target === dlg && fueraDeCaja(e); });
+  dlg.addEventListener('click', function (e) {
+    var cerrar = downFuera && e.target === dlg && fueraDeCaja(e);
+    downFuera = false;
+    if (cerrar) close();
+  });
+  function fueraDeCaja(e) {
+    var r = box.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  }
   dlg.addEventListener('cancel', function (e) { if (S.busy) e.preventDefault(); });
   document.body.appendChild(dlg);
   var view = null;
@@ -224,7 +236,7 @@
     var next = function () { S.step = 1; S.error = ''; open(checkoutView); };
     if (S.mode === 'login') { box.appendChild(loginForm(next)); return; }
     if (S.mode === 'registro') { box.appendChild(registerForm(next)); return; }
-    box.appendChild(h('form', { class: 'td-form', onsubmit: function (e) {
+    box.appendChild(h('form', { class: 'td-form', oninput: function (e) { S.guestEmail = e.currentTarget.email.value; }, onsubmit: function (e) {
       e.preventDefault(); S.guestEmail = e.target.email.value.trim(); next();
     } },
       field('Correo', input('email', { type: 'email', required: true, autocomplete: 'email', value: S.guestEmail }), 'Aquí te enviaremos la confirmación y el seguimiento de tu pedido.'),
@@ -233,11 +245,13 @@
   }
 
   function stepAddress() {
-    var a = S.address || (S.user && S.user.address) || {};
+    var a = S.draft || S.address || (S.user && S.user.address) || {};
     var sel = h('select', { name: 'estado', class: 'td-in', required: true, autocomplete: 'address-level1' },
       h('option', { value: '', text: 'Elige un estado' }),
       ESTADOS_MX.map(function (e) { return h('option', { value: e, text: e, selected: a.estado === e }); }));
-    box.appendChild(h('form', { class: 'td-form td-grid', onsubmit: function (e) {
+    var KEYS = ['nombre', 'telefono', 'calle', 'numero', 'colonia', 'cp', 'ciudad', 'estado', 'referencias'];
+    function guardar(f) { var v = {}; KEYS.forEach(function (k) { v[k] = f[k].value; }); S.draft = v; }
+    box.appendChild(h('form', { class: 'td-form td-grid', oninput: function (e) { guardar(e.currentTarget); }, onchange: function (e) { guardar(e.currentTarget); }, onsubmit: function (e) {
       e.preventDefault();
       var f = e.target, v = {};
       ['nombre', 'telefono', 'calle', 'numero', 'colonia', 'cp', 'ciudad', 'estado', 'referencias'].forEach(function (k) { v[k] = f[k].value.trim(); });
@@ -294,7 +308,7 @@
     var body = { items: cartItems(), direccion: S.address, metodo: 'mercadopago' };
     if (!S.user) body.email = S.guestEmail;
     busyWrap(api('pedidos', { method: 'POST', body: body })).then(function (d) {
-      page().clearCart();
+      page().clearCart(); S.draft = null;
       if (d.url && /^https:\/\/([a-z0-9-]+\.)*mercadopago\.com(\.[a-z]{2})?\//i.test(d.url)) { S.busy = true; draw(); window.location.href = d.url; return; }
       S.step = 0; S.lastOrder = d.order; S.lastToken = d.token;
       open(orderView(d.order, d.token, true));
