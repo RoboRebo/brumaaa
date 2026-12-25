@@ -37,7 +37,9 @@ Usamos tus datos para las siguientes finalidades, que son necesarias para atende
 - Avisarte por correo cuando vuelva a haber una talla agotada, si nos lo pides. Es un solo correo.
 - Cumplir con obligaciones legales, fiscales y contables.
 
-No usamos tus datos para enviarte publicidad, y no los vendemos ni los rentamos a nadie. Si en el futuro quisiéramos usarlos para otra finalidad, actualizaremos este aviso y te pediremos tu consentimiento cuando la ley lo requiera.
+Además, solo si tú lo pides, usamos tu correo para enviarte nuestro boletín de novedades: descuentos, más inventario y nuevas colecciones. Esta finalidad no es necesaria para tu compra y requiere tu consentimiento: te suscribes desde el pie de la tienda o al crear tu cuenta, y confirmas desde tu correo. Puedes darte de baja en cualquier momento con el enlace que viene en cada correo, sin que eso afecte tus compras.
+
+No vendemos ni rentamos tus datos a nadie. Si en el futuro quisiéramos usarlos para otra finalidad, actualizaremos este aviso y te pediremos tu consentimiento cuando la ley lo requiera.
 
 ## 4. Con quién compartimos tus datos
 
@@ -59,7 +61,7 @@ No usamos cookies de publicidad ni de seguimiento de terceros. Puedes borrar las
 
 ## 6. Cuánto tiempo guardamos tus datos
 
-Guardamos los datos de tus pedidos durante el tiempo necesario para atender tu compra, cambios y devoluciones, y para cumplir con nuestras obligaciones fiscales y contables. Los datos de tu cuenta se conservan mientras la tengas activa. El correo que nos dejas para avisarte de una talla se borra en cuanto te escribimos, o a los 6 meses si esa talla no vuelve. Después, se eliminan o se bloquean conforme a la ley.
+Guardamos los datos de tus pedidos durante el tiempo necesario para atender tu compra, cambios y devoluciones, y para cumplir con nuestras obligaciones fiscales y contables. Los datos de tu cuenta se conservan mientras la tengas activa. El correo que nos dejas para avisarte de una talla se borra en cuanto te escribimos, o a los 6 meses si esa talla no vuelve. Si te suscribes al boletín, tu correo se conserva hasta que te des de baja; en ese momento lo borramos de la lista. Después, se eliminan o se bloquean conforme a la ley.
 
 ## 7. Tus derechos ARCO
 

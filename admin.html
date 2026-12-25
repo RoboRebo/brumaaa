@@ -203,7 +203,17 @@ main{max-width:1200px;margin:0 auto;padding:24px max(16px,3vw) 60px}
   .tx-acts{width:100%;justify-content:space-between}
   .tx-name{font-size:20px}
   .ad-tabs button{padding-left:6px;padding-right:6px}
+  .ad-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:22px}
 }
+.bo-nums{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 18px}
+.bo-num{flex:1 1 160px;display:flex;flex-direction:column;gap:2px;padding:16px 18px;border:1px solid rgba(97,63,76,.25);border-radius:16px}
+.bo-num strong{font:400 32px/1 'Federo',serif;color:#643A4C}
+.bo-num span{font-size:13px;color:#613F4C}
+.bo-bar{flex-wrap:wrap}
+.bo-btn{display:inline-block;margin:18px 0 6px;padding:12px 24px;border-radius:999px;background:#643A4C;color:#DED7C8;font:600 11px 'Jost',sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.bo-hist{margin-top:24px}
+.bo-hist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.bo-hist li{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
 .ad-wait{display:block;margin-top:6px;font-size:12px;line-height:1.3;color:#613F4C}
 </style>
 </head>
@@ -216,6 +226,7 @@ main{max-width:1200px;margin:0 auto;padding:24px max(16px,3vw) 60px}
 <script type="module">import { textoAHtml } from "./formato.js"; window.brumaaaFormato = textoAHtml;</script>
 <script src="admin-playeras.js" defer></script>
 <script src="admin-textos.js" defer></script>
+<script src="admin-boletin.js" defer></script>
 <script src="admin.js" defer></script>
 </body>
 </html>

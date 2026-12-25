@@ -19,6 +19,25 @@ export async function sendEmail(env, { to, subject, html, replyTo }) {
   } catch (e) { console.error('Error al enviar correo', e && e.message); return false; }
 }
 
+// Varios correos distintos en una sola llamada (hasta 100), con encabezados propios por correo
+export async function sendBatch(env, correos) {
+  if (!env.RESEND_API_KEY) return { ok: false, error: 'Falta la clave de Resend' };
+  try {
+    const from = env.MAIL_FROM || 'brumaaa <onboarding@resend.dev>';
+    const r = await fetch((env.RESEND_API_BASE || 'https://api.resend.com') + '/emails/batch', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(correos.map((c) => ({ from, to: [c.to], subject: c.subject, html: c.html, headers: c.headers })))
+    });
+    if (!r.ok) {
+      const t = (await r.text()).slice(0, 300);
+      console.error('Resend (lote) respondió', r.status, t);
+      return { ok: false, error: r.status === 429 ? 'Resend llegó a su límite de envíos por ahora.' : 'Resend rechazó el envío (' + r.status + ').' };
+    }
+    return { ok: true };
+  } catch (e) { console.error('Error al enviar lote', e && e.message); return { ok: false, error: 'No hubo conexión con Resend.' }; }
+}
+
 export const businessEmail = (env) => env.NEGOCIO_EMAIL || 'brumaaa.contact@gmail.com';
 
 // ---------- Paleta ----------
@@ -219,6 +238,41 @@ export function clienteEstado(o, link) {
     html: layout({
       site, preheader: `${title} · pedido ${o.id}`, kicker, title,
       body: p(texto) + folio(o) + avance(o) + guia + itemsTable(o, site) + addressBlock(o) + pagoBlock(o) + boton(link, 'Ver mi pedido')
+    })
+  };
+}
+
+// ---------- Boletín ----------
+// El texto del panel ya viene convertido a HTML seguro; aquí solo se le pone estilo de correo
+function estiloCorreo(html) {
+  return html
+    .replace(/<h2>/g, `<h2 style="margin:26px 0 10px;font:400 22px/1.25 ${SERIF};color:${C.berenjena}">`)
+    .replace(/<p>/g, `<p style="margin:0 0 16px;font:400 16px/1.6 ${SANS};color:${C.negro}">`)
+    .replace(/<ul>/g, `<ul style="margin:0 0 16px;padding-left:22px;font:400 16px/1.6 ${SANS};color:${C.negro}">`)
+    .replace(/<li>/g, '<li style="margin:0 0 6px">')
+    .replace(/<a /g, `<a style="color:${C.berenjena}" `);
+}
+export function boletinConfirmar(site, token) {
+  const link = site + '/api/boletin/confirmar?t=' + encodeURIComponent(token);
+  return {
+    subject: 'Confirma tu suscripción a las novedades de brumaaa',
+    html: layout({
+      site,
+      preheader: 'Un clic y te avisamos de descuentos, más inventario y nuevas colecciones.',
+      kicker: 'Boletín',
+      title: 'Confirma tu suscripción',
+      body: p('Pediste recibir las novedades de brumaaa: descuentos, más inventario y nuevas colecciones. Confirma con el botón para empezar.') +
+        boton(link, 'Confirmar suscripción') +
+        p('Si no fuiste tú, ignora este correo: no te suscribiremos ni te volveremos a escribir.', `margin-top:22px;font-size:14px;color:${C.violeta}`)
+    })
+  };
+}
+export function boletinCorreo(site, { kicker, asunto, titulo, html, baja }) {
+  return {
+    subject: asunto,
+    html: layout({ site, preheader: asunto, kicker, title: titulo,
+      body: estiloCorreo(html) + boton(site + '/', 'Ver la tienda') +
+        `<p style="margin:26px 0 0;font:400 13px/1.6 ${SANS};color:${C.violeta}">Recibes este correo porque te suscribiste a las novedades de brumaaa. <a href="${esc(baja)}" style="color:${C.violeta}">Darme de baja</a></p>`
     })
   };
 }

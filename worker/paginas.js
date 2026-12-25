@@ -250,15 +250,15 @@ function documento({ titulo, desc, url, main, status = 200, enlaces = '' }) {
 <meta name="theme-color" content="#DED7C8">
 <title>${esc(titulo)} · brumaaa</title>
 ${metas(titulo + ' · brumaaa', desc, url)}
-<link rel="icon" href="img/logo.png">
+<link rel="icon" href="/img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Federo&amp;family=Jost:wght@400;500;600&amp;display=swap">
-<link rel="stylesheet" href="politicas.css">
+<link rel="stylesheet" href="/politicas.css">
 </head>
 <body>
 <header class="pl-top">
-<a href="/" aria-label="brumaaa, volver a la tienda"><img src="img/logo.png" alt="brumaaa"></a>
+<a href="/" aria-label="brumaaa, volver a la tienda"><img src="/img/logo.png" alt="brumaaa"></a>
 <a class="pl-back" href="/">Volver a la tienda</a>
 </header>
 <main class="pl">
@@ -288,6 +288,11 @@ function otras(slug, todas) {
     .map((s) => '<a href="' + PAGINAS[s].url.slice(1) + '">' + esc(PAGINAS[s].nombre) + '</a>');
   if (!l.length) return '';
   return '<p class="pl-otra">' + (l.length === 1 ? 'Consulta también nuestra ' + l[0] + '.' : 'Consulta también: ' + l.join(' · ') + '.') + '</p>';
+}
+
+// Página sencilla con el diseño de las políticas (por ejemplo, confirmar el boletín)
+export function paginaSimple({ titulo, main, status = 200 }) {
+  return documento({ titulo, desc: 'brumaaa', url: '/', main, status });
 }
 
 export async function servirPagina(env, request, pathname) {

@@ -140,10 +140,10 @@
     return h('form', { class: 'td-form', onsubmit: function (e) {
       e.preventDefault();
       var f = e.target;
-      var body = { name: f.name.value, email: f.email.value, password: f.password.value, terminos: f.terminos.checked };
+      var body = { name: f.name.value, email: f.email.value, password: f.password.value, terminos: f.terminos.checked, boletin: f.boletin.checked };
       if (f.adminCode) body.adminCode = f.adminCode.value;
       busyWrap(api('cuenta/registro', { method: 'POST', body: body }))
-        .then(function (d) { S.user = d.user; after(); }, function (err) {
+        .then(function (d) { S.user = d.user; S.boletinPedido = body.boletin; after(); }, function (err) {
           if (err.status === 403 && !box.querySelector('[name=adminCode]')) { S.showAdminCode = true; draw(); }
         });
     } },
@@ -153,6 +153,8 @@
       S.showAdminCode ? field('Código de administrador', pwd(input('adminCode', { type: 'password', autocomplete: 'off' }))) : null,
       h('label', { class: 'td-check' }, h('input', { type: 'checkbox', name: 'terminos', required: true }),
         h('span', null, 'Acepto los ', enlacePagina('terminos', 'Términos y condiciones'), ' y el ', enlacePagina('privacidad', 'Aviso de privacidad'), ' de brumaaa.')),
+      h('label', { class: 'td-check' }, h('input', { type: 'checkbox', name: 'boletin' }),
+        h('span', null, 'Quiero recibir novedades: descuentos, más inventario y nuevas colecciones. (Opcional)')),
       errorBox(),
       primary(S.busy ? 'Creando cuenta…' : 'Crear cuenta', { disabled: S.busy }));
   }
@@ -234,6 +236,7 @@
       return;
     }
     box.appendChild(head('Hola, ' + S.user.name.split(' ')[0], S.user.email));
+    if (S.boletinPedido) { box.appendChild(h('p', { class: 'td-ok', role: 'status', text: 'Te enviamos un correo para confirmar tu suscripción a las novedades.' })); S.boletinPedido = false; }
     var list = h('div', { class: 'td-orders' }, h('p', { class: 'td-hint', text: 'Cargando tus pedidos…' }));
     box.appendChild(h('h3', { class: 'td-h3', text: 'Mis pedidos' }));
     box.appendChild(list);
@@ -464,6 +467,21 @@
     aviso: function (p) { S.aviso = { id: p.id, name: p.name, size: p.size, listo: '' }; open(avisoView); },
     account: function () { S.accMode = 'login'; open(accountView); loadUser().then(function () { if (dlg.open && view === accountView) draw(); }); }
   };
+
+  // Boletín: formulario del pie de la tienda
+  (function () {
+    var f = document.getElementById('newsForm'), msg = document.getElementById('newsMsg');
+    if (!f) return;
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = f.querySelector('button');
+      btn.disabled = true; msg.hidden = true;
+      api('boletin', { method: 'POST', body: { correo: f.correo.value } }).then(function () {
+        msg.textContent = 'Listo. Te enviamos un correo para confirmar tu suscripción; revisa también tu carpeta de spam.';
+        msg.hidden = false; f.reset();
+      }, function (err) { msg.textContent = err.message; msg.hidden = false; }).then(function () { btn.disabled = false; });
+    });
+  })();
 
   refreshCatalog();
   loadUser().then(function () {

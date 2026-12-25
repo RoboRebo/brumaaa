@@ -92,7 +92,7 @@
   // ---------- estructura ----------
   function render() {
     app.textContent = '';
-    app.appendChild(h('div', { class: 'ad-tabs', role: 'tablist' }, [['pedidos', 'Pedidos'], ['playeras', 'Playeras'], ['inventario', 'Inventario'], ['textos', 'Textos'], ['ajustes', 'Ajustes']].map(function (t) {
+    app.appendChild(h('div', { class: 'ad-tabs', role: 'tablist' }, [['pedidos', 'Pedidos'], ['playeras', 'Playeras'], ['inventario', 'Inventario'], ['textos', 'Textos'], ['boletin', 'Boletín'], ['ajustes', 'Ajustes']].map(function (t) {
       return h('button', { type: 'button', role: 'tab', 'aria-selected': A.tab === t[0] ? 'true' : 'false', onclick: function () {
         if (A.tab === 'playeras' && t[0] !== 'playeras' && window.brumaaaPlayerasSalir && !window.brumaaaPlayerasSalir()) return;
         if (A.tab === 'textos' && t[0] !== 'textos' && window.brumaaaTextosSalir && !window.brumaaaTextosSalir()) return;
@@ -101,7 +101,7 @@
     })));
     var body = h('div');
     app.appendChild(body);
-    ({ pedidos: pedidosView, playeras: playerasView, inventario: inventarioView, textos: textosView, ajustes: ajustesView })[A.tab](body);
+    ({ pedidos: pedidosView, playeras: playerasView, inventario: inventarioView, textos: textosView, boletin: boletinView, ajustes: ajustesView })[A.tab](body);
   }
 
   // ---------- pedidos ----------
@@ -219,6 +219,10 @@
   }
 
   // Políticas, avisos y guía de tallas (admin-textos.js)
+  function boletinView(root) {
+    if (!window.brumaaaBoletin) { root.appendChild(h('p', { class: 'td-err', text: 'No se pudo cargar el boletín. Recarga la página.' })); return; }
+    window.brumaaaBoletin(root, { h: h, api: api });
+  }
   function textosView(root) {
     if (!window.brumaaaTextos) { root.appendChild(h('p', { class: 'td-err', text: 'No se pudo cargar el editor. Recarga la página.' })); return; }
     window.brumaaaTextos(root, { h: h, api: api });

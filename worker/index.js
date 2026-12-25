@@ -11,6 +11,7 @@ import * as orders from './orders.js';
 import { validSignature, createPreference } from './mp.js';
 import * as mail from './email.js';
 import { pedirAviso, esperando, avisarDisponibles } from './avisos.js';
+import { pedirSuscripcion, suscribir, paginasBoletin, adminBoletin } from './boletin.js';
 
 function sameOrigin(request) {
   const origin = request.headers.get('Origin');
@@ -48,6 +49,10 @@ async function api(request, env, ctx, url) {
     return json(200, { ok: true });
   }
 
+  // Confirmar o darse de baja del boletín (enlaces de los correos; la baja de "un clic" llega sin origen)
+  const pb = await paginasBoletin(env, request, url);
+  if (pb) return pb;
+
   if (m !== 'GET' && !sameOrigin(request)) throw new HttpError(403, 'Origen no permitido');
 
   // ---- Catálogo público ----
@@ -59,6 +64,7 @@ async function api(request, env, ctx, url) {
   }
   // "Avísame cuando haya mi talla"
   if (p === '/api/avisos' && m === 'POST') return pedirAviso(env, request, await readJson(request));
+  if (p === '/api/boletin' && m === 'POST') return pedirSuscripcion(env, request, site, await readJson(request));
   // Costo de envío para una dirección (el pedido lo vuelve a calcular en el servidor)
   if (p === '/api/envio' && m === 'POST') {
     const b = await readJson(request);
@@ -86,6 +92,8 @@ async function api(request, env, ctx, url) {
     const t = now();
     const r = await env.DB.prepare('INSERT INTO users (email, name, pass_hash, pass_salt, created_at, terms_at) VALUES (?, ?, ?, ?, ?, ?)').bind(correo, nombre, h.hash, h.salt, t, t).run();
     await auth.recordFail(env, [['reg:' + ip]]);
+    // Novedades: opcional; se manda el correo para confirmar
+    if (b.boletin === true) await suscribir(env, site, correo, 'cuenta').catch((e) => console.error('Boletín', e && e.message));
     const cookie = await auth.createSession(env, r.meta.last_row_id);
     return json(200, { user: userOut(env, { email: correo, name: nombre, address: null }) }, { 'Set-Cookie': cookie });
   }
@@ -205,6 +213,10 @@ async function api(request, env, ctx, url) {
     if (p === '/api/admin/imagenes' && m === 'POST') return json(200, await subirFoto(env, await readJson(request)));
     if (p.startsWith('/api/admin/playeras')) {
       const r = await adminPlayeras(env, request, p, m, readJson);
+      if (r) return r;
+    }
+    if (p.startsWith('/api/admin/boletin')) {
+      const r = await adminBoletin(env, request, p, m, readJson, site, await auth.getUser(env, request));
       if (r) return r;
     }
     if (p.startsWith('/api/admin/textos')) {

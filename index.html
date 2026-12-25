@@ -255,6 +255,14 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 .oso-foot .ft-sec{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
 .oso-foot .ft-h{margin:0;opacity:.6}
 .oso-foot .ft-pol{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.oso-foot .ft-news{flex:0 1 340px}
+.oso-foot .ft-txt{margin:0;text-transform:none;letter-spacing:.04em;font-size:14px;line-height:1.5}
+.oso-foot .ft-form{display:flex;gap:8px;width:100%}
+.oso-foot .ft-form input{flex:1 1 auto;min-width:0;height:44px;padding:0 16px;border:1px solid rgba(222,215,200,.45);border-radius:999px;background:transparent;color:#DED7C8;font:400 15px 'Jost',sans-serif;letter-spacing:.02em}
+.oso-foot .ft-form input::placeholder{color:rgba(222,215,200,.6)}
+.oso-foot .ft-form input:focus-visible{outline:2px solid #DED7C8;outline-offset:2px}
+.oso-foot .ft-form button{flex:0 0 auto;height:44px;padding:0 18px;border:0;border-radius:999px;background:#DED7C8;color:#352B30;font:600 11px 'Jost',sans-serif;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+.oso-foot .ft-form button:disabled{opacity:.6;cursor:default}
 .oso-foot a{color:inherit;text-transform:none;letter-spacing:.06em;text-decoration:underline;text-decoration-color:rgba(222,215,200,.4);text-underline-offset:4px;transition:text-decoration-color .2s}
 .oso-foot a:hover,.oso-foot a:focus-visible{text-decoration-color:currentColor}
 .oso-foot .ft-brand{text-transform:none;letter-spacing:.06em}
@@ -393,6 +401,9 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 <span class="ft-brand">brumaaa</span>
 <div class="ft-sec"><p class="ft-h">Contacto</p><a href="https://www.instagram.com/brumaaa____/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de brumaaa: @brumaaa____">@brumaaa____</a><a href="mailto:brumaaa.contact@gmail.com">brumaaa.contact@gmail.com</a></div>
 <nav class="ft-sec" aria-label="Avisos y políticas"><p class="ft-h">Avisos y políticas</p><div class="ft-pol"><a href="envios.html">Envíos</a><a href="cambios-y-devoluciones.html">Cambios y devoluciones</a></div></nav>
+<div class="ft-sec ft-news"><p class="ft-h" id="newsTit">Novedades</p><p class="ft-txt">Descuentos, más inventario y nuevas colecciones.</p>
+<form class="ft-form" id="newsForm" aria-labelledby="newsTit"><input type="email" name="correo" required autocomplete="email" placeholder="Tu correo" aria-label="Tu correo" maxlength="254"><button type="submit">Suscribirme</button></form>
+<p class="ft-txt ft-msg" id="newsMsg" role="status" hidden></p></div>
 </div>
 </div>
 </main>
