@@ -73,7 +73,14 @@ async function api(request, env, ctx, url) {
 
   // ---- Cuenta ----
   if (p === '/api/cuenta' && m === 'GET') {
-    return json(200, { user: userOut(env, await auth.getUser(env, request)) });
+    // Si una sesión guardada no se puede leer, se trata como "sin sesión" y se borra,
+    // para que la persona vea el inicio de sesión en lugar de un error
+    let u = null;
+    try { u = await auth.getUser(env, request); } catch (e) {
+      console.error('Sesión ilegible', e && (e.stack || e.message));
+      return json(200, { user: null }, { 'Set-Cookie': auth.borrarCookie() });
+    }
+    return json(200, { user: userOut(env, u) });
   }
   if (p === '/api/cuenta/registro' && m === 'POST') {
     const b = await readJson(request);
@@ -106,7 +113,7 @@ async function api(request, env, ctx, url) {
     const u = await auth.verifyLogin(env, correo, String(b.password || ''));
     if (!u) { await auth.recordFail(env, keys); throw new HttpError(401, 'Correo o contraseña incorrectos'); }
     const cookie = await auth.createSession(env, u.id);
-    return json(200, { user: userOut(env, { email: u.email, name: u.name, address: u.address_json ? JSON.parse(u.address_json) : null, terms: !!u.terms_at }) }, { 'Set-Cookie': cookie });
+    return json(200, { user: userOut(env, { email: u.email, name: u.name, address: auth.leerDireccion(u.address_json), terms: !!u.terms_at }) }, { 'Set-Cookie': cookie });
   }
   if (p === '/api/cuenta/logout' && m === 'POST') {
     return json(200, { ok: true }, { 'Set-Cookie': await auth.destroySession(env, request) });

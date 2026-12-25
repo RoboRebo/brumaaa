@@ -23,6 +23,13 @@ export function adminEmails(env) {
 }
 export const isAdmin = (env, user) => !!user && adminEmails(env).includes(user.email);
 
+export const borrarCookie = () => cookieHeader('', 0);
+
+// Dirección guardada; si no se puede leer, se ignora en lugar de romper la sesión
+export function leerDireccion(t) {
+  try { const d = t ? JSON.parse(t) : null; return d && typeof d === 'object' ? d : null; } catch (e) { return null; }
+}
+
 function cookieHeader(value, maxAgeSec) {
   return `${COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAgeSec}`;
 }
@@ -44,7 +51,7 @@ export async function getUser(env, request) {
   if (!token) return null;
   const row = await env.DB.prepare('SELECT u.id, u.email, u.name, u.address_json, u.terms_at, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?').bind(await sha256hex(token)).first();
   if (!row || row.expires_at < now()) return null;
-  return { id: row.id, email: row.email, name: row.name, address: row.address_json ? JSON.parse(row.address_json) : null, terms: !!row.terms_at };
+  return { id: row.id, email: row.email, name: row.name, address: leerDireccion(row.address_json), terms: !!row.terms_at };
 }
 
 export async function destroySession(env, request) {

@@ -295,5 +295,6 @@
     app.insertBefore(h('p', { class: 'td-err', role: 'alert', text: e.message }), app.firstChild.nextSibling);
   }
 
-  api('cuenta').then(function (d) { start(d.user); }, function (e) { app.textContent = ''; app.appendChild(h('p', { class: 'td-err', text: e.message })); });
+  // Si no se pudo saber quién está conectado, se muestra el inicio de sesión con el aviso
+  api('cuenta').then(function (d) { start(d.user); }, function (e) { loginView(e.status === 0 || !e.status ? 'No hay conexión. Revisa tu internet e intenta de nuevo.' : e.message); });
 })();
