@@ -35,7 +35,8 @@ const COLUMNAS_NUEVAS = [
   'ALTER TABLE users ADD COLUMN terms_at INTEGER',
   'ALTER TABLE orders ADD COLUMN terms_at INTEGER',
   'ALTER TABLE products ADD COLUMN archived INTEGER NOT NULL DEFAULT 0',
-  'ALTER TABLE products ADD COLUMN guia TEXT'
+  'ALTER TABLE products ADD COLUMN guia TEXT',
+  'ALTER TABLE products ADD COLUMN img_mas TEXT'
 ];
 
 // Fondos de la tienda (solo colores de la paleta). La página usa estos valores tal cual.
@@ -117,6 +118,14 @@ function leerGuia(v) {
   try { const g = JSON.parse(v); return g && Array.isArray(g.columnas) ? g : null; } catch (e) { return null; }
 }
 
+// Fotos extra de frente y de espalda (además de la principal de cada lado)
+function leerMas(t) {
+  let v = null;
+  try { v = t ? JSON.parse(t) : null; } catch (e) { v = null; }
+  const lista = (x) => (Array.isArray(x) ? x.filter((u) => typeof u === 'string') : []);
+  return { masFrente: lista(v && v.frente), masEspalda: lista(v && v.espalda) };
+}
+
 // Catálogo: por defecto solo las playeras que se ven en la tienda; { todas: true } incluye las ocultas
 export async function getCatalog(env, { todas = false } = {}) {
   const prods = (await env.DB.prepare(todas ? 'SELECT * FROM products ORDER BY archived, sort, id' : 'SELECT * FROM products WHERE archived = 0 ORDER BY sort, id').all()).results;
@@ -129,7 +138,7 @@ export async function getCatalog(env, { todas = false } = {}) {
       id: p.id, name: p.name, title: p.title, price: p.price, active: !!p.active, stock: s,
       color: p.color || '', descr: p.descr || '', material: p.material || MATERIAL_INICIAL,
       theme: TEMAS[p.theme] ? p.theme : 'eggplant', archived: !!p.archived,
-      img: { gancho: p.img_gancho || '', frente: p.img_frente || '', espalda: p.img_espalda || '', correo: p.img_correo || '' },
+      img: { gancho: p.img_gancho || '', frente: p.img_frente || '', espalda: p.img_espalda || '', correo: p.img_correo || '', ...leerMas(p.img_mas) },
       guia: leerGuia(p.guia)
     };
   });

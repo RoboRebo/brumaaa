@@ -8,6 +8,7 @@ const TIPOS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 // Solo se aceptan fotos propias de la tienda: las originales (img/...) o las subidas desde el panel
 const URL_FOTO = /^(img\/[a-z0-9-]+\.(png|jpg|webp)|\/api\/img\/[0-9a-f]{64})$/;
 const VISTAS = ['gancho', 'frente', 'espalda', 'correo'];
+export const MAX_MAS = 5; // fotos extra por lado, además de la principal
 
 // ---------- Fotos ----------
 function bytesDeBase64(b64) {
@@ -77,6 +78,19 @@ function limpiar(b, { nueva }) {
   if (!img.frente) throw new HttpError(400, 'Falta la foto de frente');
   if (!img.espalda) throw new HttpError(400, 'Falta la foto de espalda');
   if (!img.correo) img.correo = img.frente;
+  for (const [k, lado, principal] of [['masFrente', 'frente', img.frente], ['masEspalda', 'espalda', img.espalda]]) {
+    const v = b.img && b.img[k] == null ? [] : b.img && b.img[k];
+    if (!Array.isArray(v)) throw new HttpError(400, 'Hay una foto no válida');
+    const vistas = new Set([principal]);
+    img[k] = [];
+    for (const x of v) {
+      const u = typeof x === 'string' ? x.trim() : '';
+      if (!URL_FOTO.test(u)) throw new HttpError(400, 'Hay una foto no válida');
+      if (vistas.has(u)) continue;
+      vistas.add(u); img[k].push(u);
+    }
+    if (img[k].length > MAX_MAS) throw new HttpError(400, 'Puedes poner hasta ' + (MAX_MAS + 1) + ' fotos de ' + lado);
+  }
   const stock = {};
   for (const t of TALLAS) {
     const q = Math.round(Number(b.stock && b.stock[t]));
@@ -91,6 +105,10 @@ function limpiar(b, { nueva }) {
     archived: nueva ? false : !!b.archived,
     guia: limpiarGuiaPlayera(b.guia)
   };
+}
+
+function masJson(img) {
+  return img.masFrente.length || img.masEspalda.length ? JSON.stringify({ frente: img.masFrente, espalda: img.masEspalda }) : null;
 }
 
 async function nombreLibre(env, name, id) {
@@ -124,8 +142,8 @@ export async function adminPlayeras(env, request, p, m, readJson) {
     }
     if (!id) throw new HttpError(500, 'No se pudo crear la playera, inténtalo de nuevo');
     await env.DB.batch([
-      env.DB.prepare('INSERT INTO products (id, name, title, price, active, sort, color, descr, material, theme, img_gancho, img_frente, img_espalda, img_correo, archived, guia) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)')
-        .bind(id, d.name, 'Playera ' + d.name, d.price, max.s + 1, d.color, d.descr, d.material, d.theme, d.img.gancho, d.img.frente, d.img.espalda, d.img.correo, d.guia ? JSON.stringify(d.guia) : null),
+      env.DB.prepare('INSERT INTO products (id, name, title, price, active, sort, color, descr, material, theme, img_gancho, img_frente, img_espalda, img_correo, img_mas, archived, guia) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)')
+        .bind(id, d.name, 'Playera ' + d.name, d.price, max.s + 1, d.color, d.descr, d.material, d.theme, d.img.gancho, d.img.frente, d.img.espalda, d.img.correo, masJson(d.img), d.guia ? JSON.stringify(d.guia) : null),
       ...guardarStock(env, id, d.stock)
     ]);
     return json(200, { id, ...(await listaAdmin(env)) });
@@ -150,8 +168,8 @@ export async function adminPlayeras(env, request, p, m, readJson) {
     await nombreLibre(env, d.name, id);
     if (d.archived && !actual.archived && (await visibles(env)) <= 1) throw new HttpError(409, 'La tienda necesita al menos una playera visible');
     await env.DB.batch([
-      env.DB.prepare('UPDATE products SET name = ?, title = ?, price = ?, color = ?, descr = ?, material = ?, theme = ?, img_gancho = ?, img_frente = ?, img_espalda = ?, img_correo = ?, archived = ?, guia = ? WHERE id = ?')
-        .bind(d.name, 'Playera ' + d.name, d.price, d.color, d.descr, d.material, d.theme, d.img.gancho, d.img.frente, d.img.espalda, d.img.correo, d.archived ? 1 : 0, d.guia ? JSON.stringify(d.guia) : null, id),
+      env.DB.prepare('UPDATE products SET name = ?, title = ?, price = ?, color = ?, descr = ?, material = ?, theme = ?, img_gancho = ?, img_frente = ?, img_espalda = ?, img_correo = ?, img_mas = ?, archived = ?, guia = ? WHERE id = ?')
+        .bind(d.name, 'Playera ' + d.name, d.price, d.color, d.descr, d.material, d.theme, d.img.gancho, d.img.frente, d.img.espalda, d.img.correo, masJson(d.img), d.archived ? 1 : 0, d.guia ? JSON.stringify(d.guia) : null, id),
       ...guardarStock(env, id, d.stock)
     ]);
     await limpiarFotos(env);
@@ -174,8 +192,8 @@ export async function adminPlayeras(env, request, p, m, readJson) {
 // Borra fotos subidas que ya ninguna playera ni pedido usa (con un día de margen por si se está editando)
 async function limpiarFotos(env) {
   const usadas = new Set();
-  for (const r of (await env.DB.prepare('SELECT img_gancho, img_frente, img_espalda, img_correo FROM products').all()).results) {
-    for (const v of Object.values(r)) if (typeof v === 'string' && v.startsWith('/api/img/')) usadas.add(v.slice(9));
+  for (const r of (await env.DB.prepare('SELECT img_gancho, img_frente, img_espalda, img_correo, img_mas FROM products').all()).results) {
+    for (const v of Object.values(r)) if (typeof v === 'string') for (const m of v.matchAll(/\/api\/img\/([0-9a-f]{64})/g)) usadas.add(m[1]);
   }
   const viejas = (await env.DB.prepare('SELECT id FROM images WHERE created_at < ?').bind(now() - 86400000).all()).results;
   const borrar = [];

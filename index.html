@@ -156,6 +156,19 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 .hang .hook{position:absolute;left:43%;width:14%;top:1%;color:var(--line);overflow:visible}
 .frame{border-radius:14px;overflow:hidden;background:#352B30;box-shadow:0 30px 50px rgba(53,43,48,.35),0 8px 14px rgba(53,43,48,.2)}
 .frame img{width:100%;aspect-ratio:1/1;object-fit:cover}
+.frame{position:relative;touch-action:pan-y}
+.f-nav{position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;border:0;border-radius:50%;background:rgba(222,215,200,.88);color:#352B30;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(53,43,48,.22);transition:background .2s ease,transform .2s ease}
+.f-nav[hidden],.f-dots[hidden]{display:none}
+.f-nav:hover{background:#DED7C8}
+.f-nav:active{transform:scale(.94)}
+.f-prev{left:12px}
+.f-next{right:12px}
+.f-nav:focus-visible,.f-dot:focus-visible{outline:2px solid #DED7C8;outline-offset:2px}
+.f-dots{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:0;padding:0 4px;border-radius:999px;background:rgba(53,43,48,.42);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.f-dot{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.f-dot::before{content:"";width:8px;height:8px;border-radius:50%;background:rgba(222,215,200,.5);transition:background .2s ease,transform .2s ease}
+.f-dot[aria-current="true"]::before{background:#DED7C8;transform:scale(1.25)}
+@media (hover:none){.f-nav{width:40px;height:40px;margin-top:-20px;background:rgba(222,215,200,.8)}}
 @keyframes unhook{0%{opacity:0;transform:translateY(-60px) rotate(-8deg)}35%{opacity:1;transform:translateY(0) rotate(4deg)}60%{transform:rotate(-2deg)}82%{transform:rotate(.8deg)}100%{transform:none}}
 .sheet:not([hidden]) .hang{animation:unhook 1.2s var(--ease-swing) both}
 .sheet:not([hidden]) .detail-col{animation:mistIn .9s var(--ease-out) .2s both}
@@ -414,7 +427,10 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 <div class="hang">
 <span class="drop" aria-hidden="true"></span>
 <svg class="hook" aria-hidden="true" viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 30V15c0-2 3.5-2.5 3.5-6.5a3.5 3.5 0 0 0-7 0c0 0.9 0.3 1.6 0.8 2.1"></path></svg>
-<div class="frame"><img id="detailImg" src="img/origen-frente.jpg" alt="Origen, vista de frente"></div>
+<div class="frame" id="detailFrame"><img id="detailImg" src="img/origen-frente.jpg" alt="Origen, vista de frente">
+<button type="button" class="f-nav f-prev" id="fotoPrev" aria-label="Foto anterior" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<button type="button" class="f-nav f-next" id="fotoNext" aria-label="Foto siguiente" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
+<div class="f-dots" id="fotoDots" role="group" aria-label="Fotos" hidden></div></div>
 </div>
 <div class="detail-col">
 <button type="button" class="b-back lbl" id="closeDetail">Volver a la colección
@@ -483,17 +499,20 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
   ].map(function (it) {
     it.material = MATERIAL;
     it.fotos = { gancho: 'img/' + it.img + '-gancho.png', frente: 'img/' + it.img + '-frente.jpg', espalda: 'img/' + it.img + '-espalda.jpg' };
+    it.fotos.frentes = [it.fotos.frente]; it.fotos.espaldas = [it.fotos.espalda];
     return it;
   });
   // Playeras editadas en el panel: llegan dentro de la página (ver worker/productos.js)
   function desdeCatalogo(lista) {
     var temaOk = function (t) { return t && typeof t.bg === 'string' && /^#[0-9A-Fa-f]{6}$/.test(t.bg); };
     var fotoOk = function (u) { return typeof u === 'string' && /^(img\/[a-z0-9-]+\.(png|jpg|webp)|\/api\/img\/[0-9a-f]{64})$/.test(u); };
+    var mas = function (a) { return Array.isArray(a) ? a.filter(fotoOk).slice(0, 5) : []; };
     var out = [];
     (Array.isArray(lista) ? lista : []).forEach(function (p) {
       if (!p || typeof p.name !== 'string' || !p.img || !fotoOk(p.img.gancho) || !fotoOk(p.img.frente) || !fotoOk(p.img.espalda) || !temaOk(p.theme)) return;
       out.push({ key: String(p.id).replace(/[^a-z0-9]/gi, ''), name: p.name, color: p.color || '', desc: p.descr || '', alt: p.name,
-        material: p.material || MATERIAL, theme: p.theme, fotos: { gancho: p.img.gancho, frente: p.img.frente, espalda: p.img.espalda },
+        material: p.material || MATERIAL, theme: p.theme, fotos: { gancho: p.img.gancho, frente: p.img.frente, espalda: p.img.espalda,
+          frentes: [p.img.frente].concat(mas(p.img.masFrente)), espaldas: [p.img.espalda].concat(mas(p.img.masEspalda)) },
         guia: p.guia && typeof p.guia.html === 'string' && p.guia.html.indexOf('<table') >= 0 ? { corte: typeof p.guia.corte === 'string' ? p.guia.corte : '', html: p.guia.html } : null });
     });
     return out;
@@ -531,7 +550,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     try { var c = JSON.parse(localStorage.getItem('brumaaa-bolsa') || '[]'); return Array.isArray(c) ? c.filter(function (x) { return x && typeof x.name === 'string' && typeof x.size === 'string' && x.qty > 0; }) : []; }
     catch (e) { return []; }
   }
-  var st = { cur: 0, hoverKey: null, active: 0, detail: false, side: 'front', size: 'M', cart: loadCart(), cartOpen: false, checkoutMsg: '' };
+  var st = { cur: 0, hoverKey: null, active: 0, detail: false, side: 'front', foto: 0, size: 'M', cart: loadCart(), cartOpen: false, checkoutMsg: '' };
   // Precios e inventario reales (llegan de /api/catalogo; si no hay servidor se usan los de respaldo)
   var catalog = null;
   function priceOf(name) { var p = catalog && catalog[name]; return p ? p.price : PRICE; }
@@ -614,9 +633,24 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     root.classList.toggle('is-locked', st.detail);
     var side = st.side === 'front' ? 'frente' : 'espalda';
     var img = $('#detailImg');
-    var nextSrc = st.side === 'front' ? cur.fotos.frente : cur.fotos.espalda;
+    var lista = fotosDe(cur), n = lista.length, fi = Math.min(st.foto, n - 1);
+    var nextSrc = lista[fi];
     if (img.getAttribute('src') !== nextSrc) { img.src = nextSrc; replay(img, 'img-swap'); }
-    img.alt = cur.alt + ', vista de ' + side;
+    img.alt = cur.alt + ', vista de ' + side + (n > 1 ? ', foto ' + (fi + 1) + ' de ' + n : '');
+    $('#fotoPrev').hidden = $('#fotoNext').hidden = $('#fotoDots').hidden = n < 2;
+    var dots = $('#fotoDots');
+    if (dots.getAttribute('data-k') !== cur.key + st.side + n) {
+      dots.textContent = ''; dots.setAttribute('data-k', cur.key + st.side + n);
+      if (n > 1) lista.forEach(function (u, k) {
+        var d = document.createElement('button'); d.type = 'button'; d.className = 'f-dot';
+        d.setAttribute('aria-label', 'Foto ' + (k + 1) + ' de ' + n);
+        d.addEventListener('click', function () { set({ foto: k }); });
+        dots.appendChild(d);
+      });
+    }
+    $$('.f-dot').forEach(function (d, k) { if (k === fi) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+    // Precarga la siguiente para que el cambio sea inmediato
+    if (st.detail && n > 1) { var pre = new Image(); pre.src = lista[(fi + 1) % n]; }
     $$('.b-tab').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-side') === st.side ? 'true' : 'false'); });
     $$('.b-size').forEach(function (b) {
       var sz = b.getAttribute('data-size'), left = stockOf(cur.name, sz);
@@ -724,10 +758,13 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
   function goTo(i) {
     i = (i + N) % N;
     if (i === st.active) return;
-    set({ active: i, side: 'front', hoverKey: null });
+    set({ active: i, side: 'front', foto: 0, hoverKey: null });
   }
 
-  function openDetail() { set({ detail: true, side: 'front', hoverKey: null }); $('#closeDetail').focus(); }
+  function fotosDe(it) { var l = st.side === 'front' ? it.fotos.frentes : it.fotos.espaldas; return l && l.length ? l : [st.side === 'front' ? it.fotos.frente : it.fotos.espalda]; }
+  function otraFoto(d) { var n = fotosDe(info[st.active]).length; if (n > 1) set({ foto: (Math.min(st.foto, n - 1) + d + n) % n }); }
+
+  function openDetail() { set({ detail: true, side: 'front', foto: 0, hoverKey: null }); $('#closeDetail').focus(); }
   function closeDetail() {
     set({ detail: false });
     $('#openDetail').focus({ preventScroll: true });
@@ -771,7 +808,20 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
   $('#closeDetail').addEventListener('click', closeDetail);
   $$('.b-prev').forEach(function (b) { b.addEventListener('click', function () { goTo(st.active - 1); }); });
   $$('.b-next').forEach(function (b) { b.addEventListener('click', function () { goTo(st.active + 1); }); });
-  $$('.b-tab').forEach(function (b) { b.addEventListener('click', function () { set({ side: b.getAttribute('data-side') }); }); });
+  $$('.b-tab').forEach(function (b) { b.addEventListener('click', function () { set({ side: b.getAttribute('data-side'), foto: 0 }); }); });
+  $('#fotoPrev').addEventListener('click', function () { otraFoto(-1); });
+  $('#fotoNext').addEventListener('click', function () { otraFoto(1); });
+  // Celular: deslizar el dedo de lado sobre la foto
+  (function () {
+    var fr = $('#detailFrame'), fx = null, fy = null;
+    fr.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') { fx = e.clientX; fy = e.clientY; } });
+    fr.addEventListener('pointerup', function (e) {
+      if (fx === null) return;
+      var dx = e.clientX - fx, dy = e.clientY - fy; fx = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) otraFoto(dx < 0 ? 1 : -1);
+    });
+    fr.addEventListener('pointercancel', function () { fx = null; });
+  })();
   $$('.b-size').forEach(function (b) { b.addEventListener('click', function () { set({ size: b.getAttribute('data-size') }); }); });
   $('#add').addEventListener('click', function () {
     var cart = st.cart.slice(), name = info[st.active].name, j = -1;

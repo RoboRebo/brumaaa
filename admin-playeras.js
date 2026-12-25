@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var MAX_BYTES = 1800000; // el servidor acepta hasta ~1.9 MB por foto
+  var MAX_MAS = 5; // fotos extra por lado (el servidor acepta las mismas)
   var TALLAS = ['S', 'M', 'L', 'XL'];
   var FOTOS = [
     { k: 'gancho', t: 'Colgada en el gancho', d: 'Es la que se ve en el riel de la tienda. Usa un PNG con fondo transparente para que se vea colgada como las demás.' },
@@ -132,6 +133,7 @@
         id: null, name: '', price: 649, color: '', descr: '', material: '100% Algodón Peinado', theme: 'eggplant', archived: false,
         img: { gancho: '', frente: '', espalda: '', correo: '' }, stock: { S: 0, M: 0, L: 0, XL: 0 }, guia: null
       };
+      E.edit.img.masFrente = (E.edit.img.masFrente || []).slice(); E.edit.img.masEspalda = (E.edit.img.masEspalda || []).slice();
       E.subiendo = 0;
       pintarEditor();
       window.scrollTo(0, 0);
@@ -179,7 +181,7 @@
               P.img[f.k] = urls[0];
               if (urls[1]) P.img.correo = urls[1];
               estado.textContent = f.k === 'gancho' && !r.transp ? 'Lista. Ojo: esta foto no tiene fondo transparente, así que en el riel se verá con su fondo.' : 'Foto lista. Recuerda guardar los cambios.';
-              pintarCaja(); cambio();
+              pintarCaja(); if (f.repintar !== pintarCaja) f.repintar(); cambio();
             });
           }).catch(function (e) { estado.textContent = ''; E.err = e.message; pintarAviso(); })
             .then(function () { E.subiendo--; botonGuardar(); file.value = ''; });
@@ -194,8 +196,64 @@
         return h('div', { class: 'pe-foto' },
           h('span', { class: 'td-lbl', text: f.t }), caja,
           h('span', { class: 'td-hint', text: f.d }),
-          pick, file, estado);
+          pick, file, estado,
+          f.k === 'frente' || f.k === 'espalda' ? masFotos(f) : null);
       }));
+
+      // Fotos extra de un lado: se ven en la tienda con flechas y puntos debajo de la principal
+      function masFotos(f) {
+        var k = f.k === 'frente' ? 'masFrente' : 'masEspalda', lado = f.k === 'frente' ? 'de frente' : 'de espalda';
+        var lista = h('div', { class: 'pe-mas' });
+        var est = h('p', { class: 'td-hint pe-estado', role: 'status' });
+        var file = h('input', { type: 'file', multiple: true, accept: 'image/png,image/jpeg,image/webp,image/*', class: 'pe-filemas', 'aria-label': 'Agregar más fotos ' + lado });
+        var add = h('button', { type: 'button', class: 'td-secondary pe-pick pe-add', onclick: function () { file.click(); } });
+        function pintar() {
+          var arr = P.img[k];
+          lista.textContent = '';
+          arr.forEach(function (u, i) {
+            lista.appendChild(h('div', { class: 'pe-mini' },
+              h('img', { src: u, alt: 'Foto ' + (i + 2) + ' ' + lado }),
+              h('div', { class: 'pe-mini-acts' },
+                h('button', { type: 'button', class: 'pe-mini-b', 'aria-label': 'Mover antes la foto ' + (i + 2) + ' ' + lado, disabled: i === 0, onclick: function () { arr.splice(i - 1, 0, arr.splice(i, 1)[0]); pintar(); cambio(); } }, '←'),
+                h('button', { type: 'button', class: 'pe-mini-b', 'aria-label': 'Quitar la foto ' + (i + 2) + ' ' + lado, onclick: function () { arr.splice(i, 1); pintar(); cambio(); est.textContent = 'Foto quitada. Recuerda guardar los cambios.'; } }, '×'))));
+          });
+          add.textContent = arr.length ? 'Agregar más fotos' : 'Agregar fotos';
+          add.disabled = arr.length >= MAX_MAS;
+          add.hidden = !P.img[f.k];
+        }
+        function usar(files) {
+          files = Array.prototype.slice.call(files || []).filter(function (x) { return /^image\//.test(x.type || 'image/'); });
+          var libres = MAX_MAS - P.img[k].length;
+          if (!files.length) return;
+          if (files.length > libres) { E.err = 'Puedes poner hasta ' + (MAX_MAS + 1) + ' fotos ' + lado + ' (la principal y ' + MAX_MAS + ' más). Se agregarán solo ' + libres + '.'; pintarAviso(); files = files.slice(0, libres); }
+          if (!files.length) return;
+          est.textContent = files.length > 1 ? 'Preparando ' + files.length + ' fotos…' : 'Preparando la foto…';
+          E.subiendo++; botonGuardar();
+          // Una por una, en el orden en que se eligieron
+          var hechas = 0;
+          files.reduce(function (pr, fl) {
+            return pr.then(function () {
+              return preparar(fl, f.k).then(function (r) { return subir(r.blob); }).then(function (u) {
+                if (P.img[k].length < MAX_MAS && P.img[k].indexOf(u) < 0 && u !== P.img[f.k]) P.img[k].push(u);
+                hechas++; pintar(); cambio();
+              });
+            });
+          }, Promise.resolve()).then(function () {
+            est.textContent = (hechas > 1 ? 'Fotos listas.' : 'Foto lista.') + ' Recuerda guardar los cambios.';
+          }, function (e) { est.textContent = hechas ? 'Se agregaron ' + hechas + '.' : ''; E.err = e.message; pintarAviso(); })
+            .then(function () { E.subiendo--; botonGuardar(); file.value = ''; });
+        }
+        file.addEventListener('change', function () { usar(file.files); });
+        lista.addEventListener('dragover', function (e) { e.preventDefault(); });
+        lista.addEventListener('drop', function (e) { e.preventDefault(); if (P.img[f.k]) usar(e.dataTransfer && e.dataTransfer.files); });
+        var prevRepintar = f.repintar;
+        f.repintar = function () { prevRepintar(); pintar(); };
+        pintar();
+        return h('div', { class: 'pe-masbox' },
+          h('span', { class: 'td-lbl', text: 'Más fotos ' + lado + ' (opcional)' }),
+          h('span', { class: 'td-hint', text: 'Hasta ' + MAX_MAS + '. En la tienda se ven con flechas, después de la principal.' }),
+          lista, add, file, est);
+      }
 
       function campo(label, el, hint) { return h('label', { class: 'td-field' }, h('span', { class: 'td-lbl', text: label }), el, hint ? h('span', { class: 'td-hint', text: hint }) : null); }
       function texto(k, attrs) {
