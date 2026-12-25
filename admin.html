@@ -109,6 +109,29 @@ main{max-width:1200px;margin:0 auto;padding:24px max(16px,3vw) 60px}
 .pe-mas:empty{display:none}
 .pe-mini{position:relative;aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:rgba(175,146,148,.12);border:1px solid rgba(97,63,76,.25)}
 .pe-mini img{width:100%;height:100%;object-fit:cover;display:block}
+.pe-mini-img{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer}
+.pe-mini-img:focus-visible{outline:2px solid #643A4C;outline-offset:-2px}
+.pe-picks{display:flex;flex-wrap:wrap;gap:8px}
+.pe-picks .pe-pick{flex:1 1 auto}
+.pe-ajustar[hidden]{display:none}
+.rc{width:min(520px,calc(100% - 24px))}
+.rc-in{display:flex;flex-direction:column;gap:14px;padding:24px}
+.rc-h{margin:0}
+.rc-marco{border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px rgba(97,63,76,.3);background:repeating-conic-gradient(rgba(175,146,148,.25) 0 25%,transparent 0 50%) 0 0/20px 20px}
+.rc-canvas{display:block;width:100%;height:auto;aspect-ratio:1/1;cursor:grab;touch-action:none}
+.rc-canvas:active{cursor:grabbing}
+.rc-canvas:focus-visible{outline:3px solid #643A4C;outline-offset:-3px}
+.rc-fila{display:flex;align-items:center;gap:14px}
+.rc-fila .td-lbl{flex:0 0 64px}
+.rc-zoom{flex:1;accent-color:#643A4C;min-height:32px}
+.rc-rap{display:flex;gap:8px;flex-wrap:wrap}
+.rc-mini{flex:1 1 auto;min-height:40px}
+.rc-fondos{display:flex;gap:8px}
+.rc-fondo{width:34px;height:34px;border-radius:50%;border:1px solid rgba(53,43,48,.35);cursor:pointer;padding:0}
+.rc-fondo[aria-pressed="true"]{box-shadow:0 0 0 2px #DED7C8,0 0 0 4px #643A4C}
+.rc-bar{display:flex;gap:10px}
+.rc-bar .td-primary{flex:1}
+@media (max-width:640px){.rc-in{padding:18px 16px 22px}}
 .pe-mini-acts{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding:4px}
 .pe-mini-b{width:32px;height:32px;border:0;border-radius:50%;background:rgba(222,215,200,.92);color:#352B30;font:500 16px/1 'Jost',sans-serif;cursor:pointer;display:grid;place-items:center}
 .pe-mini-b:disabled{visibility:hidden}
@@ -233,6 +256,7 @@ main{max-width:1200px;margin:0 auto;padding:24px max(16px,3vw) 60px}
 </header>
 <main id="app"><p class="td-hint">Cargando…</p></main>
 <script type="module">import { textoAHtml } from "./formato.js"; window.brumaaaFormato = textoAHtml;</script>
+<script src="admin-recorte.js" defer></script>
 <script src="admin-playeras.js" defer></script>
 <script src="admin-textos.js" defer></script>
 <script src="admin-boletin.js" defer></script>

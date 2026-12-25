@@ -91,8 +91,28 @@
       return pts.some(function (p) { return x.getImageData(p[0], p[1], 1, 1).data[3] < 250; });
     }
     // Prepara la foto: tamaño adecuado y peso que el servidor acepte
+    // La foto del gancho se cuelga desde su borde de arriba: se quitan las orillas transparentes
+    // para que el gancho quede en el cuello, como en las playeras originales
+    function sinOrillas(im) {
+      var W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      var x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      var d = x.getImageData(0, 0, W, H).data, x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for (var y = 0; y < H; y++) for (var i = 0; i < W; i++) {
+        if (d[(y * W + i) * 4 + 3] > 12) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      }
+      if (x1 < 0) return null;
+      var m = 2; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W - 1, x1 + m); y1 = Math.min(H - 1, y1 + m);
+      var w = x1 - x0 + 1, hh = y1 - y0 + 1;
+      if (w >= W - 4 && hh >= H - 4) return null; // ya viene recortada
+      var r = document.createElement('canvas'); r.width = w; r.height = hh;
+      r.getContext('2d').drawImage(c, x0, y0, w, hh, 0, 0, w, hh);
+      r.naturalWidth = w; r.naturalHeight = hh;
+      return r;
+    }
     function preparar(file, vista) {
       return leerImagen(file).then(function (im) {
+        if (vista === 'gancho') im = sinOrillas(im) || im;
         var max = vista === 'gancho' ? 1400 : 1600, intento = 0;
         function va() {
           var c = lienzo(im, max), x = c.getContext('2d');
@@ -116,6 +136,11 @@
       x.fillStyle = '#DED7C8'; x.fillRect(0, 0, W, H);
       x.drawImage(c, (W - w) / 2, (H - hh) / 2, w, hh);
       return aBlob(m, 'image/jpeg', 0.82);
+    }
+    // Frente, espalda y las extras se acomodan en un cuadro; la del gancho no (va con fondo transparente)
+    function acomodar(origen, vista) {
+      if (vista === 'gancho' || !window.brumaaaRecorte) return Promise.resolve(origen);
+      return window.brumaaaRecorte(origen);
     }
     function subir(blob) {
       return new Promise(function (ok, no) {
@@ -164,15 +189,24 @@
         var file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/*', class: 'pe-file', 'aria-label': 'Elegir foto: ' + f.t });
         var caja = h('div', { class: 'pe-drop' + (f.k === 'gancho' ? ' is-gancho' : '') });
         var pick = h('button', { type: 'button', class: 'td-secondary pe-pick', onclick: function () { file.click(); } });
+        var ajustar = f.k === 'gancho' ? null : h('button', { type: 'button', class: 'td-secondary pe-pick pe-ajustar', onclick: function () { usar(P.img[f.k]); } }, 'Acomodar');
         function pintarCaja() {
           caja.textContent = '';
           pick.textContent = P.img[f.k] ? 'Cambiar foto' : 'Elegir foto';
+          if (ajustar) ajustar.hidden = !P.img[f.k];
           if (f.k === 'gancho') { var t = E.temas[P.theme] || E.temas.eggplant; caja.style.background = t.bg; } else caja.style.background = '';
           caja.appendChild(P.img[f.k] ? h('img', { src: P.img[f.k], alt: f.t }) : h('span', { class: 'pe-drop-empty', text: 'Arrastra una foto aquí o toca “Elegir foto”' }));
         }
         function usar(fl) {
           if (!fl) return;
-          E.err = ''; estado.textContent = 'Preparando la foto…'; E.subiendo++; botonGuardar();
+          E.err = '';
+          acomodar(fl, f.k).then(function (src) {
+            if (!src) { file.value = ''; return; }
+            usarListo(src);
+          }, function (e) { E.err = e.message; pintarAviso(); file.value = ''; });
+        }
+        function usarListo(fl) {
+          estado.textContent = 'Preparando la foto…'; E.subiendo++; botonGuardar();
           preparar(fl, f.k).then(function (r) {
             estado.textContent = 'Subiendo…';
             var tareas = [subir(r.blob)];
@@ -196,7 +230,7 @@
         return h('div', { class: 'pe-foto' },
           h('span', { class: 'td-lbl', text: f.t }), caja,
           h('span', { class: 'td-hint', text: f.d }),
-          pick, file, estado,
+          ajustar ? h('div', { class: 'pe-picks' }, pick, ajustar) : pick, file, estado,
           f.k === 'frente' || f.k === 'espalda' ? masFotos(f) : null);
       }));
 
@@ -212,7 +246,8 @@
           lista.textContent = '';
           arr.forEach(function (u, i) {
             lista.appendChild(h('div', { class: 'pe-mini' },
-              h('img', { src: u, alt: 'Foto ' + (i + 2) + ' ' + lado }),
+              h('button', { type: 'button', class: 'pe-mini-img', 'aria-label': 'Acomodar la foto ' + (i + 2) + ' ' + lado, title: 'Acomodar', onclick: function () { reacomodar(i); } },
+                h('img', { src: u, alt: 'Foto ' + (i + 2) + ' ' + lado })),
               h('div', { class: 'pe-mini-acts' },
                 h('button', { type: 'button', class: 'pe-mini-b', 'aria-label': 'Mover antes la foto ' + (i + 2) + ' ' + lado, disabled: i === 0, onclick: function () { arr.splice(i - 1, 0, arr.splice(i, 1)[0]); pintar(); cambio(); } }, '←'),
                 h('button', { type: 'button', class: 'pe-mini-b', 'aria-label': 'Quitar la foto ' + (i + 2) + ' ' + lado, onclick: function () { arr.splice(i, 1); pintar(); cambio(); est.textContent = 'Foto quitada. Recuerda guardar los cambios.'; } }, '×'))));
@@ -220,6 +255,19 @@
           add.textContent = arr.length ? 'Agregar más fotos' : 'Agregar fotos';
           add.disabled = arr.length >= MAX_MAS;
           add.hidden = !P.img[f.k];
+        }
+        function reacomodar(i) {
+          var u = P.img[k][i];
+          acomodar(u, f.k).then(function (b) {
+            if (!b) return;
+            est.textContent = 'Preparando la foto…'; E.subiendo++; botonGuardar();
+            return preparar(b, f.k).then(function (r) { return subir(r.blob); }).then(function (nu) {
+              var j = P.img[k].indexOf(u);
+              if (j >= 0) P.img[k][j] = nu;
+              est.textContent = 'Foto lista. Recuerda guardar los cambios.'; pintar(); cambio();
+            }).catch(function (e) { est.textContent = ''; E.err = e.message; pintarAviso(); })
+              .then(function () { E.subiendo--; botonGuardar(); });
+          }, function (e) { E.err = e.message; pintarAviso(); });
         }
         function usar(files) {
           files = Array.prototype.slice.call(files || []).filter(function (x) { return /^image\//.test(x.type || 'image/'); });
@@ -233,13 +281,17 @@
           var hechas = 0;
           files.reduce(function (pr, fl) {
             return pr.then(function () {
-              return preparar(fl, f.k).then(function (r) { return subir(r.blob); }).then(function (u) {
-                if (P.img[k].length < MAX_MAS && P.img[k].indexOf(u) < 0 && u !== P.img[f.k]) P.img[k].push(u);
-                hechas++; pintar(); cambio();
+              return acomodar(fl, f.k).then(function (b) {
+                if (!b) return;
+                est.textContent = 'Subiendo…';
+                return preparar(b, f.k).then(function (r) { return subir(r.blob); }).then(function (u) {
+                  if (P.img[k].length < MAX_MAS && P.img[k].indexOf(u) < 0 && u !== P.img[f.k]) P.img[k].push(u);
+                  hechas++; pintar(); cambio();
+                });
               });
             });
           }, Promise.resolve()).then(function () {
-            est.textContent = (hechas > 1 ? 'Fotos listas.' : 'Foto lista.') + ' Recuerda guardar los cambios.';
+            est.textContent = !hechas ? '' : (hechas > 1 ? 'Fotos listas.' : 'Foto lista.') + ' Recuerda guardar los cambios.';
           }, function (e) { est.textContent = hechas ? 'Se agregaron ' + hechas + '.' : ''; E.err = e.message; pintarAviso(); })
             .then(function () { E.subiendo--; botonGuardar(); file.value = ''; });
         }
@@ -251,7 +303,7 @@
         pintar();
         return h('div', { class: 'pe-masbox' },
           h('span', { class: 'td-lbl', text: 'Más fotos ' + lado + ' (opcional)' }),
-          h('span', { class: 'td-hint', text: 'Hasta ' + MAX_MAS + '. En la tienda se ven con flechas, después de la principal.' }),
+          h('span', { class: 'td-hint', text: 'Hasta ' + MAX_MAS + '. En la tienda se ven con flechas, después de la principal. Toca una para acomodarla.' }),
           lista, add, file, est);
       }
 
