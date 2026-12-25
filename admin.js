@@ -226,6 +226,7 @@
 
   function inventarioView(root) {
     root.appendChild(h('p', { class: 'td-hint', text: 'Las piezas de pedidos pendientes de pago ya están apartadas y no aparecen aquí. Si un pedido se cancela, regresan solas.' }));
+    root.appendChild(h('p', { class: 'td-hint', text: 'Cuando una talla agotada vuelve a tener piezas, la tienda les escribe sola a quienes pidieron que se les avisara.' }));
     var wrap = h('div', { class: 'ad-inv-wrap' }, h('p', { class: 'td-hint', text: 'Cargando…' }));
     root.appendChild(wrap);
     api('admin/inventario').then(function (d) {
@@ -238,7 +239,8 @@
         var tds = TALLAS.map(function (t) {
           var i = h('input', { class: 'td-in' + ((p.stock[t] || 0) <= 2 ? ' ad-low' : ''), type: 'number', min: 0, step: 1, value: p.stock[t] || 0, 'aria-label': p.title + ' talla ' + t, required: true });
           qs[t] = i;
-          return h('td', { 'data-l': t }, i);
+          var n = ((d.esperando || {})[p.id] || {})[t] || 0;
+          return h('td', { 'data-l': t }, i, n ? h('span', { class: 'ad-wait', text: n === 1 ? '1 espera aviso' : n + ' esperan aviso' }) : null);
         });
         return { p: p, price: price, active: active, qs: qs, tr: h('tr', null, h('td', null, h('span', { class: 'td-strong', text: p.title })), h('td', { class: 'ad-p', 'data-l': 'Precio' }, price), tds, h('td', { class: 'ad-a' }, h('label', { class: 'ad-check' }, active, 'A la venta'))) };
       });
@@ -246,7 +248,7 @@
       wrap.appendChild(h('form', { class: 'td-form', onsubmit: function (e) {
         e.preventDefault();
         var body = { productos: rows.map(function (r) { var st = {}; TALLAS.forEach(function (t) { st[t] = +r.qs[t].value; }); return { id: r.p.id, price: +r.price.value, active: r.active.checked, stock: st }; }) };
-        api('admin/inventario', { method: 'PUT', body: body }).then(function () { A.msg = 'Inventario guardado.'; A.err = ''; render(); }, function (er) { msg.textContent = ''; msg.appendChild(h('p', { class: 'td-err', text: er.message })); });
+        api('admin/inventario', { method: 'PUT', body: body }).then(function (r) { A.msg = 'Inventario guardado.' + (r.avisados ? ' Se avisó por correo a ' + (r.avisados === 1 ? '1 persona' : r.avisados + ' personas') + ' que esperaba' + (r.avisados === 1 ? '' : 'n') + ' su talla.' : ''); A.err = ''; render(); }, function (er) { msg.textContent = ''; msg.appendChild(h('p', { class: 'td-err', text: er.message })); });
       } },
         h('table', { class: 'ad-inv' }, h('thead', null, h('tr', null, ['Playera', 'Precio', 'S', 'M', 'L', 'XL', ''].map(function (x) { return h('th', { text: x }); }))), h('tbody', null, rows.map(function (r) { return r.tr; }))),
         note(), msg,

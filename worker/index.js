@@ -74,6 +74,7 @@ async function api(request, env, ctx, url) {
     const correo = vEmail(b.email);
     const nombre = str(b.name, { min: 2, max: 100, name: 'El nombre' });
     const pw = auth.checkPassword(b.password);
+    if (b.terminos !== true) throw new HttpError(400, 'Para crear tu cuenta debes aceptar los Términos y condiciones y el Aviso de privacidad.');
     if (auth.adminEmails(env).includes(correo) && !auth.checkAdminCode(env, b.adminCode)) {
       throw new HttpError(403, 'Este correo está reservado. Escribe el código de administrador para registrarlo.');
     }
@@ -82,7 +83,8 @@ async function api(request, env, ctx, url) {
     const existe = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(correo).first();
     if (existe) throw new HttpError(409, 'Ya existe una cuenta con ese correo. Inicia sesión.');
     const h = await auth.hashPassword(pw);
-    const r = await env.DB.prepare('INSERT INTO users (email, name, pass_hash, pass_salt, created_at) VALUES (?, ?, ?, ?, ?)').bind(correo, nombre, h.hash, h.salt, now()).run();
+    const t = now();
+    const r = await env.DB.prepare('INSERT INTO users (email, name, pass_hash, pass_salt, created_at, terms_at) VALUES (?, ?, ?, ?, ?, ?)').bind(correo, nombre, h.hash, h.salt, t, t).run();
     await auth.recordFail(env, [['reg:' + ip]]);
     const cookie = await auth.createSession(env, r.meta.last_row_id);
     return json(200, { user: userOut(env, { email: correo, name: nombre, address: null }) }, { 'Set-Cookie': cookie });
@@ -226,7 +228,9 @@ async function api(request, env, ctx, url) {
         }
       }
       if (stmts.length) await env.DB.batch(stmts);
-      return json(200, { productos: await getCatalog(env), esperando: await esperando(env) });
+      // Avisa en ese momento a quien esperaba una talla que ya tiene piezas
+      const avisados = await avisarDisponibles(env, site).catch((e) => { console.error('Avisos', e && e.message); return 0; });
+      return json(200, { productos: await getCatalog(env), esperando: await esperando(env), avisados });
     }
     if (p === '/api/admin/ajustes' && m === 'GET') return json(200, { ajustes: await getSettings(env), negocio: mail.businessEmail(env), correos: !!env.RESEND_API_KEY });
     if (p === '/api/admin/ajustes' && m === 'PUT') {
@@ -252,7 +256,12 @@ export default {
     if (url.pathname.startsWith('/api/')) {
       try {
         await ensureDb(env);
-        return await api(request, env, ctx, url);
+        const res = await api(request, env, ctx, url);
+        // Otros cambios del panel también pueden regresar piezas (editar una playera, cancelar un pedido)
+        if (url.pathname.startsWith('/api/admin/') && request.method !== 'GET' && !url.pathname.startsWith('/api/admin/inventario') && res.ok) {
+          ctx.waitUntil(avisarDisponibles(env, siteUrl(env, request)).catch((e) => console.error('Avisos', e && e.message)));
+        }
+        return res;
       } catch (e) {
         if (e instanceof HttpError) return json(e.status, { error: e.message });
         console.error('Error de la API', e && (e.stack || e.message));
@@ -270,7 +279,7 @@ export default {
           const datos = jsonEnScript({ paginas: s.paginas });
           extra = [
             ['script#sitio-inicial', { element(el) { el.setInnerContent(datos, { html: true }); } }],
-            ['span.ft-pol', { element(el) { el.setInnerContent(s.pie, { html: true }); } }],
+            ['div.ft-pol', { element(el) { el.setInnerContent(s.pie, { html: true }); } }],
             ['template#guia-tallas', { element(el) { el.setInnerContent(s.guia, { html: true }); } }]
           ];
         } catch (e) { console.error('No se pudieron leer los textos', e && e.message); }

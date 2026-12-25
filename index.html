@@ -237,10 +237,10 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 }
 
 /* ===== 3. El oso: la noche, donde termina el cable ===== */
-#oso{position:relative;min-height:100vh;min-height:100svh;scroll-snap-align:start;padding:calc(var(--hh) + 40px) 24px 96px;display:flex;align-items:center;overflow:hidden;background:#352B30;color:#DED7C8;--c:#DED7C8}
+#oso{position:relative;min-height:100vh;min-height:100svh;scroll-snap-align:start;padding:calc(var(--hh) + 40px) 24px 28px;display:flex;flex-direction:column;align-items:center;overflow:hidden;background:#352B30;color:#DED7C8;--c:#DED7C8}
 #oso button:focus-visible{outline-color:#DED7C8}
 .b-shirt.is-wait{opacity:0;visibility:hidden;pointer-events:none}
-.oso-in{position:relative;z-index:1;width:100%;max-width:1312px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:40px 56px}
+.oso-in{position:relative;z-index:1;width:100%;max-width:1312px;margin:auto;display:flex;flex-wrap:wrap;align-items:center;gap:40px 56px}
 .oso-text{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:22px}
 .oso-text h2{margin:0;font:400 clamp(48px,7vw,104px)/.95 'Federo',serif}
 .oso-text .dash{display:block;width:28px;height:1px;background:#DED7C8;opacity:.6}
@@ -252,14 +252,18 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 .bear.is-hung .hook{position:absolute;left:50%;top:-56px;width:40px;margin-left:-20px;color:#DED7C8;overflow:visible}
 @keyframes bearSwing{0%{rotate:3deg}35%{rotate:-2deg}65%{rotate:1deg}100%{rotate:0deg}}
 .bear.is-hung.is-seen{animation:bearSwing 1.6s var(--ease-swing) both}
+.oso-foot .ft-sec{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
+.oso-foot .ft-h{margin:0;opacity:.6}
+.oso-foot .ft-pol{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .oso-foot a{color:inherit;text-transform:none;letter-spacing:.06em;text-decoration:underline;text-decoration-color:rgba(222,215,200,.4);text-underline-offset:4px;transition:text-decoration-color .2s}
 .oso-foot a:hover,.oso-foot a:focus-visible{text-decoration-color:currentColor}
 .oso-foot .ft-brand{text-transform:none;letter-spacing:.06em}
-.oso-foot{position:absolute;z-index:1;left:max(24px,calc((100% - 1312px) / 2));right:max(24px,calc((100% - 1312px) / 2));bottom:16px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 32px;border-top:1px solid rgba(222,215,200,.3);padding-top:18px}
+.oso-foot{position:relative;z-index:1;width:100%;max-width:1312px;margin:56px auto 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:28px 48px;border-top:1px solid rgba(222,215,200,.3);padding-top:18px}
 
 /* ===== Celular ===== */
 @media (max-width:760px){
   html{scroll-snap-type:y proximity}
+  .oso-foot .ft-brand{flex-basis:100%}
   .site-hd{padding:8px 24px 4px;row-gap:0}
   .hd-logo{height:26px}
   .site-nav{flex:1 1 100%;flex-wrap:nowrap;justify-content:space-between;gap:0 8px}
@@ -387,8 +391,8 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 </section>
 <div class="oso-foot lbl">
 <span class="ft-brand">brumaaa</span>
-<span><a href="https://www.instagram.com/brumaaa____/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de brumaaa: @brumaaa____">@brumaaa____</a> · <a href="mailto:brumaaa.contact@gmail.com">brumaaa.contact@gmail.com</a></span>
-<span class="ft-pol"><a href="envios.html">Envíos</a> · <a href="cambios-y-devoluciones.html">Cambios y devoluciones</a></span>
+<div class="ft-sec"><p class="ft-h">Contacto</p><a href="https://www.instagram.com/brumaaa____/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de brumaaa: @brumaaa____">@brumaaa____</a><a href="mailto:brumaaa.contact@gmail.com">brumaaa.contact@gmail.com</a></div>
+<nav class="ft-sec" aria-label="Avisos y políticas"><p class="ft-h">Avisos y políticas</p><div class="ft-pol"><a href="envios.html">Envíos</a><a href="cambios-y-devoluciones.html">Cambios y devoluciones</a></div></nav>
 </div>
 </div>
 </main>
@@ -429,6 +433,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 </div>
 <button type="button" class="b-guia lbl" id="openGuia" aria-haspopup="dialog" hidden>Guía de tallas</button>
 <button type="button" class="b-primary" id="add">Agregar a la bolsa · $649</button>
+<button type="button" class="b-guia lbl" id="avisoBtn" aria-haspopup="dialog" hidden>Avísame cuando haya mi talla</button>
 <p class="stock-note" id="stockNote" role="status" hidden></p>
 <div class="nav-row">
 <button type="button" class="b-arrow b-prev" aria-label="Playera anterior"><svg aria-hidden="true" width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M25 6H1M6 1L1 6l5 5"></path></svg></button>
@@ -613,6 +618,7 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     $('#add').disabled = left <= 0;
     $('#add').textContent = stockOf(cur.name, st.size) <= 0 ? 'Talla agotada' : left <= 0 ? 'Ya tienes todas las piezas' : 'Agregar a la bolsa · ' + fmt(price);
     $('#stockNote').hidden = !(left > 0 && left <= 3 && left !== Infinity);
+    $('#avisoBtn').hidden = !(catalog && catalog[cur.name] && catalog[cur.name].active && stockOf(cur.name, st.size) <= 0 && window.HTMLDialogElement);
     $('#stockNote').textContent = left === 1 ? 'Queda 1 pieza en esta talla' : 'Quedan ' + left + ' piezas en esta talla';
 
     $$('.nav-sec').forEach(function (b) {
@@ -771,6 +777,10 @@ button:focus-visible{outline:2px solid currentColor;outline-offset:4px}
     if (!st.cart.length || !window.brumaaaTienda) return;
     set({ cartOpen: false });
     window.brumaaaTienda.checkout();
+  });
+  $('#avisoBtn').addEventListener('click', function () {
+    var p = catalog && catalog[info[st.active].name];
+    if (p && window.brumaaaTienda) window.brumaaaTienda.aviso({ id: p.id, name: p.name, size: st.size });
   });
   $('#accountBtn').addEventListener('click', function () { set({ cartOpen: false }); if (window.brumaaaTienda) window.brumaaaTienda.account(); });
   // Lo que tienda.js puede leer y cambiar de la página

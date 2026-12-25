@@ -238,7 +238,7 @@ function metas(titulo, desc, url) {
 <meta name="twitter:card" content="summary_large_image">`;
 }
 
-function documento({ titulo, desc, url, main, status = 200 }) {
+function documento({ titulo, desc, url, main, status = 200, enlaces = '' }) {
   const html = `<!doctype html>
 <html lang="es">
 <head>
@@ -266,7 +266,8 @@ ${main}
 </main>
 <footer class="pl-foot"><div>
 <span style="text-transform:none;letter-spacing:.06em">brumaaa</span>
-<span><a href="https://www.instagram.com/brumaaa____/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de brumaaa: @brumaaa____">@brumaaa____</a> · <a href="mailto:brumaaa.contact@gmail.com">brumaaa.contact@gmail.com</a></span>
+<div class="pl-sec"><p class="pl-h">Contacto</p><a href="https://www.instagram.com/brumaaa____/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de brumaaa: @brumaaa____">@brumaaa____</a><a href="mailto:brumaaa.contact@gmail.com">brumaaa.contact@gmail.com</a></div>
+${enlaces ? '<nav class="pl-sec" aria-label="Avisos y políticas"><p class="pl-h">Avisos y políticas</p>' + enlaces + '</nav>' : ''}
 </div></footer>
 </body>
 </html>`;
@@ -294,15 +295,16 @@ export async function servirPagina(env, request, pathname) {
   if (!slug) return null;
   const todas = await leerSeguro(env);
   const x = todas[slug], d = PAGINAS[slug];
+  const enlaces = Object.keys(PAGINAS).filter((s) => publicada(s, todas[s])).map((s) => '<a href="' + PAGINAS[s].url.slice(1) + '">' + esc(PAGINAS[s].corto) + '</a>').join('');
   if (!publicada(slug, x)) {
-    return documento({ titulo: 'Página no disponible', desc: d.desc, url: d.url, status: 404,
+    return documento({ titulo: 'Página no disponible', desc: d.desc, url: d.url, status: 404, enlaces,
       main: '<p class="pl-kicker">' + esc(d.kicker) + '</p>\n<h1>Esta página todavía no está disponible</h1>\n<p class="pl-lead">Vuelve pronto. Si tienes dudas, escríbenos a <a class="pl-mail" href="mailto:brumaaa.contact@gmail.com">brumaaa.contact@gmail.com</a>.</p>' });
   }
   const desc = x.intro.trim() ? (x.intro.trim().length > 155 ? x.intro.trim().slice(0, 152).replace(/\s+\S*$/, '') + '…' : x.intro.trim()) : d.desc;
   const main = '<p class="pl-kicker">' + esc(d.kicker) + '</p>\n<h1>' + esc(x.titulo) + '</h1>\n' +
     (x.intro.trim() ? '<p class="pl-lead">' + esc(x.intro.trim()).replace(/\n+/g, '<br>') + '</p>\n\n' : '') +
     (d.tipo === 'tallas' ? guiaHtml(x) : textoAHtml(x.cuerpo)) + '\n' + otras(slug, todas);
-  return documento({ titulo: x.titulo.replace(/\.$/, ''), desc, url: d.url, main });
+  return documento({ titulo: x.titulo.replace(/\.$/, ''), desc, url: d.url, main, enlaces });
 }
 
 // Lo que la tienda necesita de estas páginas: enlaces del pie, enlaces al pagar y la guía de tallas
@@ -312,7 +314,7 @@ export async function sitioParaTienda(env) {
   const tallas = pub.includes('tallas') ? todas.tallas : null;
   return {
     paginas: pub.map((s) => ({ slug: s, nombre: PAGINAS[s].nombre, corto: PAGINAS[s].corto, url: PAGINAS[s].url.slice(1) })),
-    pie: pub.map((s) => '<a href="' + PAGINAS[s].url.slice(1) + '">' + esc(PAGINAS[s].corto) + '</a>').join(' · '),
+    pie: pub.map((s) => '<a href="' + PAGINAS[s].url.slice(1) + '">' + esc(PAGINAS[s].corto) + '</a>').join(''),
     guia: tallas ? (tallas.intro.trim() ? '<p class="g-intro">' + esc(tallas.intro.trim()).replace(/\n+/g, '<br>') + '</p>\n' : '') + guiaHtml(tallas) : ''
   };
 }

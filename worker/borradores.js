@@ -34,6 +34,7 @@ Usamos tus datos para las siguientes finalidades, que son necesarias para atende
 - Enviarte correos sobre tu pedido y tu cuenta, como la confirmación de compra, el seguimiento del envío o el restablecimiento de tu contraseña.
 - Atender cambios, devoluciones, aclaraciones y dudas.
 - Administrar tu cuenta, si decides crear una.
+- Avisarte por correo cuando vuelva a haber una talla agotada, si nos lo pides. Es un solo correo.
 - Cumplir con obligaciones legales, fiscales y contables.
 
 No usamos tus datos para enviarte publicidad, y no los vendemos ni los rentamos a nadie. Si en el futuro quisiéramos usarlos para otra finalidad, actualizaremos este aviso y te pediremos tu consentimiento cuando la ley lo requiera.
@@ -58,7 +59,7 @@ No usamos cookies de publicidad ni de seguimiento de terceros. Puedes borrar las
 
 ## 6. Cuánto tiempo guardamos tus datos
 
-Guardamos los datos de tus pedidos durante el tiempo necesario para atender tu compra, cambios y devoluciones, y para cumplir con nuestras obligaciones fiscales y contables. Los datos de tu cuenta se conservan mientras la tengas activa. Después, se eliminan o se bloquean conforme a la ley.
+Guardamos los datos de tus pedidos durante el tiempo necesario para atender tu compra, cambios y devoluciones, y para cumplir con nuestras obligaciones fiscales y contables. Los datos de tu cuenta se conservan mientras la tengas activa. El correo que nos dejas para avisarte de una talla se borra en cuanto te escribimos, o a los 6 meses si esa talla no vuelve. Después, se eliminan o se bloquean conforme a la ley.
 
 ## 7. Tus derechos ARCO
 
@@ -90,7 +91,7 @@ Para cualquier duda, escríbenos a brumaaa.contact@gmail.com.
 
 ## 2. Tu cuenta
 
-Puedes comprar como invitado o crear una cuenta. Si creas una, eres responsable de mantener tu contraseña en secreto y de que la información que registres sea correcta. Si notas un uso que no reconoces, escríbenos de inmediato.
+Puedes comprar como invitado o crear una cuenta. Para crear una cuenta debes aceptar estos términos y nuestro Aviso de privacidad. Si creas una, eres responsable de mantener tu contraseña en secreto y de que la información que registres sea correcta. Si notas un uso que no reconoces, escríbenos de inmediato.
 
 Para comprar debes ser mayor de edad o contar con la autorización de tu madre, padre o tutor.
 

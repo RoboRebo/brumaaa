@@ -8,6 +8,9 @@
 @media (prefers-reduced-motion:reduce){.td[open]{animation:none}}
 .td-box{padding:26px 28px 28px;overflow-y:auto;max-height:inherit;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
 .td-head{position:relative;padding-right:40px}
+.td-check{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.5;color:#352B30;cursor:pointer}
+.td-check input{flex:0 0 auto;width:20px;height:20px;margin:1px 0 0;accent-color:#643A4C;cursor:pointer}
+.td-check a{color:#643A4C;text-underline-offset:3px}
 .td-head h2{margin:0;font:400 30px/1.1 'Federo',serif;color:#643A4C}
 .td-sub{margin:6px 0 0;font-size:15px;line-height:1.45;color:#613F4C}
 .td-x{position:absolute;top:-2px;right:-6px;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:#352B30;cursor:pointer;display:grid;place-items:center}

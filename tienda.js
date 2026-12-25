@@ -140,7 +140,7 @@
     return h('form', { class: 'td-form', onsubmit: function (e) {
       e.preventDefault();
       var f = e.target;
-      var body = { name: f.name.value, email: f.email.value, password: f.password.value };
+      var body = { name: f.name.value, email: f.email.value, password: f.password.value, terminos: f.terminos.checked };
       if (f.adminCode) body.adminCode = f.adminCode.value;
       busyWrap(api('cuenta/registro', { method: 'POST', body: body }))
         .then(function (d) { S.user = d.user; after(); }, function (err) {
@@ -151,9 +151,45 @@
       field('Correo', input('email', { type: 'email', required: true, autocomplete: 'email' })),
       field('Contraseña', pwd(input('password', { type: 'password', required: true, minlength: 8, autocomplete: 'new-password' })), 'Mínimo 8 caracteres'),
       S.showAdminCode ? field('Código de administrador', pwd(input('adminCode', { type: 'password', autocomplete: 'off' }))) : null,
+      h('label', { class: 'td-check' }, h('input', { type: 'checkbox', name: 'terminos', required: true }),
+        h('span', null, 'Acepto los ', enlacePagina('terminos', 'Términos y condiciones'), ' y el ', enlacePagina('privacidad', 'Aviso de privacidad'), ' de brumaaa.')),
       errorBox(),
       primary(S.busy ? 'Creando cuenta…' : 'Crear cuenta', { disabled: S.busy }));
   }
+  // Página publicada (por ejemplo los términos), o null si todavía no se publica
+  function paginaPub(slug) {
+    try {
+      var d = JSON.parse((document.getElementById('sitio-inicial') || {}).textContent || 'null');
+      var x = d && Array.isArray(d.paginas) ? d.paginas.filter(function (p) { return p.slug === slug; })[0] : null;
+      return x && /^[a-z-]+\.html$/.test(x.url) ? x : null;
+    } catch (e) { return null; }
+  }
+  function enlacePagina(slug, texto) {
+    var x = paginaPub(slug);
+    return x ? h('a', { href: x.url, target: '_blank', rel: 'noopener', text: texto }) : document.createTextNode(texto);
+  }
+
+  // ---------- avísame cuando haya mi talla ----------
+  function avisoView() {
+    var a = S.aviso;
+    box.appendChild(head('Avísame cuando haya mi talla', a.name + ' · talla ' + a.size));
+    if (a.listo) {
+      box.appendChild(h('p', { class: 'td-ok', role: 'status', text: 'Listo. Te escribiremos a ' + a.listo + ' en cuanto vuelva a haber ' + a.name + ' en talla ' + a.size + '. Es un solo correo.' }));
+      box.appendChild(h('button', { type: 'button', class: 'td-primary', onclick: close }, 'Seguir viendo'));
+      return;
+    }
+    box.appendChild(h('form', { class: 'td-form', onsubmit: function (e) {
+      e.preventDefault();
+      busyWrap(api('avisos', { method: 'POST', body: { producto: a.id, talla: a.size, correo: e.target.correo.value } }))
+        .then(function (d) { a.listo = d.correo; draw(); }, function (err) { if (err.status === 409) refreshCatalog(); });
+    } },
+      field('Correo', input('correo', { type: 'email', required: true, autocomplete: 'email', value: S.user ? S.user.email : '' }),
+        'Solo te escribiremos una vez, cuando vuelva a haber piezas. Después borramos tu correo de la lista.'),
+      errorBox(),
+      primary(S.busy ? 'Guardando…' : 'Avisarme', { disabled: S.busy }),
+      paginaPub('privacidad') ? h('p', { class: 'td-hint td-pol' }, 'Consulta nuestro ', enlacePagina('privacidad', 'Aviso de privacidad'), '.') : null));
+  }
+
   function forgotView() {
     box.appendChild(head('Recupera tu contraseña', 'Te mandaremos un enlace a tu correo para crear una nueva.'));
     if (S.forgotSent) {
@@ -425,6 +461,7 @@
       refreshCatalog().then(function () { if (dlg.open) draw(); });
       open(checkoutView);
     },
+    aviso: function (p) { S.aviso = { id: p.id, name: p.name, size: p.size, listo: '' }; open(avisoView); },
     account: function () { S.accMode = 'login'; open(accountView); loadUser().then(function () { if (dlg.open && view === accountView) draw(); }); }
   };
 
