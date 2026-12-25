@@ -6,9 +6,9 @@ body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:col
 a{color:#643A4C;text-decoration:underline;text-decoration-color:#AF9294;text-underline-offset:4px}
 a:hover,a:focus-visible{text-decoration-color:currentColor}
 :focus-visible{outline:2px solid #643A4C;outline-offset:3px;border-radius:4px}
-.pl-top{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1312px;margin:0 auto;padding:24px clamp(20px,4vw,48px);border-bottom:1px solid rgba(97,63,76,.25)}
+.pl-top{position:relative;display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;max-width:1312px;margin:0 auto;padding:24px clamp(20px,4vw,48px);border-bottom:1px solid rgba(97,63,76,.25)}
 .pl-top img{display:block;height:34px;width:auto}
-.pl-back{font:500 12px 'Jost',sans-serif;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;color:#613F4C}
+.pl-back{position:absolute;right:clamp(20px,4vw,48px);top:50%;transform:translateY(-50%);font:500 12px 'Jost',sans-serif;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;color:#613F4C}
 .pl-back:hover,.pl-back:focus-visible{text-decoration:underline}
 .pl{flex:1 0 auto;width:100%;box-sizing:border-box;max-width:720px;margin:0 auto;padding:clamp(40px,7vw,88px) clamp(20px,4vw,48px) 72px}
 .pl-kicker{margin:0 0 12px;font:500 12px 'Jost',sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#613F4C}
@@ -30,6 +30,7 @@ a:hover,a:focus-visible{text-decoration-color:currentColor}
 .pl-boton:active{transform:translateY(3px);box-shadow:0 1px 0 #352B30}
 .pl-foot a{color:inherit;text-transform:none;letter-spacing:.06em;text-decoration-color:rgba(222,215,200,.4)}
 @media (max-width:520px){body{font-size:16px}.pl-lead{font-size:17px}.pl-top img{height:28px}}
+@media (max-width:640px){.pl-top{flex-direction:column;gap:12px;padding-top:14px;padding-bottom:20px}.pl-back{position:static;transform:none;align-self:flex-end;order:-1;font-size:11px;letter-spacing:.16em;padding:6px 0}}
 /* Guía de tallas */
 .pl-tabla{overflow-x:auto;margin:8px 0 32px;border-radius:16px;border:1px solid rgba(97,63,76,.25)}
 .pl-tabla table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
