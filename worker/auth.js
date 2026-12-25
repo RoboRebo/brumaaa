@@ -42,9 +42,9 @@ function readCookie(request) {
 export async function getUser(env, request) {
   const token = readCookie(request);
   if (!token) return null;
-  const row = await env.DB.prepare('SELECT u.id, u.email, u.name, u.address_json, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?').bind(await sha256hex(token)).first();
+  const row = await env.DB.prepare('SELECT u.id, u.email, u.name, u.address_json, u.terms_at, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?').bind(await sha256hex(token)).first();
   if (!row || row.expires_at < now()) return null;
-  return { id: row.id, email: row.email, name: row.name, address: row.address_json ? JSON.parse(row.address_json) : null };
+  return { id: row.id, email: row.email, name: row.name, address: row.address_json ? JSON.parse(row.address_json) : null, terms: !!row.terms_at };
 }
 
 export async function destroySession(env, request) {

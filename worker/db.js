@@ -33,6 +33,7 @@ const COLUMNAS_NUEVAS = [
   'ALTER TABLE products ADD COLUMN img_espalda TEXT',
   'ALTER TABLE products ADD COLUMN img_correo TEXT',
   'ALTER TABLE users ADD COLUMN terms_at INTEGER',
+  'ALTER TABLE orders ADD COLUMN terms_at INTEGER',
   'ALTER TABLE products ADD COLUMN archived INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE products ADD COLUMN guia TEXT'
 ];

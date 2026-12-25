@@ -354,6 +354,9 @@
         h('p', { class: 'td-strong', text: 'Mercado Pago' }),
         h('p', { class: 'td-hint', text: 'Tarjeta de crédito o débito, saldo en Mercado Pago u OXXO. Te llevaremos a Mercado Pago para pagar de forma segura.' })),
       politicas(),
+      S.user && S.user.terminos ? null : h('label', { class: 'td-check' },
+        h('input', { type: 'checkbox', name: 'terminos', required: true, checked: !!S.payTerms, onchange: function (e) { S.payTerms = e.target.checked; } }),
+        h('span', null, 'Acepto los ', enlacePagina('terminos', 'Términos y condiciones'), ' y el ', enlacePagina('privacidad', 'Aviso de privacidad'), ' de brumaaa.')),
       errorBox(),
       h('div', { class: 'td-nav' },
         h('button', { type: 'button', class: 'td-secondary', onclick: function () { S.step = 1; draw(); }, disabled: S.busy }, 'Atrás'),
@@ -376,10 +379,11 @@
   }
 
   function placeOrder() {
-    var body = { items: cartItems(), direccion: S.address, metodo: 'mercadopago' };
+    var body = { items: cartItems(), direccion: S.address, metodo: 'mercadopago', terminos: !!(S.payTerms || (S.user && S.user.terminos)) };
     if (!S.user) body.email = S.guestEmail;
     busyWrap(api('pedidos', { method: 'POST', body: body })).then(function (d) {
       page().clearCart(); S.draft = null;
+      if (S.user) S.user.terminos = true;
       if (d.url && /^https:\/\/([a-z0-9-]+\.)*mercadopago\.com(\.[a-z]{2})?\//i.test(d.url)) { S.busy = true; draw(); window.location.href = d.url; return; }
       S.step = 0; S.lastOrder = d.order; S.lastToken = d.token;
       open(orderView(d.order, d.token, true));

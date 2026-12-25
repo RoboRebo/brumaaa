@@ -25,7 +25,7 @@ async function requireAdmin(env, request) {
   return user;
 }
 
-const userOut = (env, u) => (u ? { email: u.email, name: u.name, address: u.address, admin: auth.isAdmin(env, u) } : null);
+const userOut = (env, u) => (u ? { email: u.email, name: u.name, address: u.address, admin: auth.isAdmin(env, u), terminos: !!u.terms } : null);
 
 async function api(request, env, ctx, url) {
   const p = url.pathname.replace(/\/+$/, '');
@@ -95,7 +95,7 @@ async function api(request, env, ctx, url) {
     // Novedades: opcional; se manda el correo para confirmar
     if (b.boletin === true) await suscribir(env, site, correo, 'cuenta').catch((e) => console.error('Boletín', e && e.message));
     const cookie = await auth.createSession(env, r.meta.last_row_id);
-    return json(200, { user: userOut(env, { email: correo, name: nombre, address: null }) }, { 'Set-Cookie': cookie });
+    return json(200, { user: userOut(env, { email: correo, name: nombre, address: null, terms: true }) }, { 'Set-Cookie': cookie });
   }
   if (p === '/api/cuenta/login' && m === 'POST') {
     const b = await readJson(request);
@@ -106,7 +106,7 @@ async function api(request, env, ctx, url) {
     const u = await auth.verifyLogin(env, correo, String(b.password || ''));
     if (!u) { await auth.recordFail(env, keys); throw new HttpError(401, 'Correo o contraseña incorrectos'); }
     const cookie = await auth.createSession(env, u.id);
-    return json(200, { user: userOut(env, { email: u.email, name: u.name, address: u.address_json ? JSON.parse(u.address_json) : null }) }, { 'Set-Cookie': cookie });
+    return json(200, { user: userOut(env, { email: u.email, name: u.name, address: u.address_json ? JSON.parse(u.address_json) : null, terms: !!u.terms_at }) }, { 'Set-Cookie': cookie });
   }
   if (p === '/api/cuenta/logout' && m === 'POST') {
     return json(200, { ok: true }, { 'Set-Cookie': await auth.destroySession(env, request) });
@@ -152,7 +152,13 @@ async function api(request, env, ctx, url) {
     const b = await readJson(request);
     await expireStale(env);
     const u = await auth.getUser(env, request);
-    return json(200, await orders.createOrder(env, ctx, b, u, site));
+    // Quien no aceptó los términos al crear su cuenta (o compra como invitado) los acepta al pagar
+    if (!(u && u.terms) && b.terminos !== true) throw new HttpError(400, 'Para comprar debes aceptar los Términos y condiciones y el Aviso de privacidad.');
+    const res = await orders.createOrder(env, ctx, b, u, site);
+    const t = now();
+    await env.DB.prepare('UPDATE orders SET terms_at = ? WHERE id = ?').bind(t, res.id).run();
+    if (u && !u.terms) await env.DB.prepare('UPDATE users SET terms_at = ? WHERE id = ?').bind(t, u.id).run();
+    return json(200, res);
   }
   let mm = p.match(/^\/api\/pedidos\/(BRU-[A-Z0-9]{6})$/);
   if (mm && m === 'GET') {
