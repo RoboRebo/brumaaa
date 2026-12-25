@@ -16,7 +16,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS order_events_order ON order_events (order_id, at)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, bytes INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS paginas (slug TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS paginas (slug TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS avisos_talla (product_id TEXT NOT NULL, size TEXT NOT NULL, email TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (product_id, size, email))`
 ];
 
 // Columnas que se agregaron después (para el editor de playeras). Si ya existen, se ignora el error.
@@ -153,12 +154,15 @@ export async function addEvent(env, orderId, status, note) {
 // Cancela pedidos sin pagar que ya vencieron y devuelve su inventario
 export async function expireStale(env) {
   const t = now();
+  let liberados = 0;
   const vencidos = (await env.DB.prepare("SELECT id, items_json FROM orders WHERE status = 'pendiente_pago' AND stock_reserved = 1 AND expires_at IS NOT NULL AND expires_at < ? LIMIT 50").bind(t).all()).results;
   for (const o of vencidos) {
     const r = await env.DB.prepare("UPDATE orders SET status = 'cancelado', stock_reserved = 0, updated_at = ? WHERE id = ? AND status = 'pendiente_pago' AND stock_reserved = 1").bind(t, o.id).run();
     if (r.meta.changes === 1) {
       await releaseStock(env, JSON.parse(o.items_json));
       await addEvent(env, o.id, 'cancelado', 'Se canceló automáticamente porque no se recibió el pago a tiempo');
+      liberados++;
     }
   }
+  return liberados;
 }

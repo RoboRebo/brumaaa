@@ -223,6 +223,27 @@ export function clienteEstado(o, link) {
   };
 }
 
+// Aviso de que volvió a haber la talla que alguien esperaba
+export function tallaDisponible(site, a) {
+  const propia = typeof a.img_correo === 'string' && /^(img\/[a-z0-9-]+\.(png|jpg|webp)|\/api\/img\/[0-9a-f]{64})$/.test(a.img_correo) ? a.img_correo.replace(/^\//, '') : '';
+  const foto = propia || (FOTOS[a.name] ? `img/${FOTOS[a.name]}-correo.jpg` : '');
+  const title = `Ya hay talla ${a.size} de ${a.name}`;
+  return {
+    subject: `${title} · brumaaa`,
+    html: layout({
+      site,
+      preheader: `La playera que esperabas ya tiene piezas en talla ${a.size}.`,
+      kicker: 'Tu talla volvió',
+      title,
+      body: (foto ? `<img src="${esc(site)}/${foto}" width="160" alt="${esc(a.name)}" style="display:block;width:160px;max-width:60%;height:auto;border-radius:16px;border:0;margin:0 0 20px">` : '') +
+        p(`Nos pediste avisarte cuando volviera a haber <b>${esc(a.name)}</b> en talla <b>${esc(a.size)}</b>. Ya hay piezas en la tienda.`) +
+        p('Las piezas son limitadas, así que te recomendamos no esperar mucho.') +
+        boton(site + '/#coleccion', 'Ver la playera') +
+        p('Este es un aviso único: no te volveremos a escribir sobre esta talla, y ya borramos tu correo de la lista de espera.', `margin-top:22px;font-size:14px;color:${C.violeta}`)
+    })
+  };
+}
+
 export function recuperar(link) {
   return {
     subject: 'Restablece tu contraseña de brumaaa',

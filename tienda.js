@@ -436,4 +436,26 @@
     if (id && /^BRU-[A-Z0-9]{6}$/.test(id)) openOrder(id, t);
     else if (rs) open(resetView(rs));
   });
+
+  // En celular el teclado tapa la parte de abajo de la pantalla, y la ventana está pegada abajo.
+  // Se mide cuánto tapa el teclado para subir la ventana justo encima, y se deja a la vista
+  // la casilla en la que se está escribiendo.
+  (function teclado() {
+    var vv = window.visualViewport, raiz = document.documentElement;
+    if (!vv) return;
+    function ajustar() {
+      var tapa = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      raiz.style.setProperty('--td-teclado', (tapa > 60 ? tapa : 0) + 'px');
+      raiz.style.setProperty('--td-alto', Math.round(vv.height) + 'px');
+    }
+    vv.addEventListener('resize', ajustar);
+    vv.addEventListener('scroll', ajustar);
+    ajustar();
+    document.addEventListener('focusin', function (e) {
+      var t = e.target;
+      if (!t || !t.closest || !t.closest('dialog.td') || !/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
+      // se espera a que el teclado termine de abrir
+      setTimeout(function () { ajustar(); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 350);
+    });
+  })();
 })();

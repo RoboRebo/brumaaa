@@ -82,7 +82,7 @@ select.td-in{appearance:auto}
 .td-timeline li::before{content:'';position:absolute;left:-22px;top:5px;width:10px;height:10px;border-radius:50%;background:#643A4C}
 
 @media (max-width:560px){
-  .td{width:100%;max-width:none;max-height:94vh;max-height:94svh;margin:auto 0 0;border-radius:22px 22px 0 0}
+  .td{width:100%;max-width:none;max-height:94vh;max-height:min(94svh,calc(var(--td-alto,100svh) - 8px));margin:auto 0 var(--td-teclado,0px);border-radius:22px 22px 0 0;transition:margin-bottom .2s ease}
   .td-box{padding:22px 18px 26px}
   .td-head h2{font-size:26px}
   .td-grid{grid-template-columns:1fr}

@@ -10,6 +10,7 @@ import * as auth from './auth.js';
 import * as orders from './orders.js';
 import { validSignature, createPreference } from './mp.js';
 import * as mail from './email.js';
+import { pedirAviso, esperando, avisarDisponibles } from './avisos.js';
 
 function sameOrigin(request) {
   const origin = request.headers.get('Origin');
@@ -51,10 +52,13 @@ async function api(request, env, ctx, url) {
 
   // ---- Catálogo público ----
   if (p === '/api/catalogo' && m === 'GET') {
-    await expireStale(env);
+    // Si vencieron pedidos sin pagar, sus piezas regresan: se avisa a quien esperaba esas tallas
+    if (await expireStale(env)) ctx.waitUntil(avisarDisponibles(env, site).catch((e) => console.error('Avisos', e && e.message)));
     const s = await getSettings(env);
     return json(200, { productos: catalogoPublico(await getCatalog(env)), envio: { local: s.envio_local, nacional: s.envio_nacional }, tallas: TALLAS });
   }
+  // "Avísame cuando haya mi talla"
+  if (p === '/api/avisos' && m === 'POST') return pedirAviso(env, request, await readJson(request));
   // Costo de envío para una dirección (el pedido lo vuelve a calcular en el servidor)
   if (p === '/api/envio' && m === 'POST') {
     const b = await readJson(request);
@@ -205,7 +209,7 @@ async function api(request, env, ctx, url) {
       const r = await adminTextos(env, request, p, m, readJson);
       if (r) return r;
     }
-    if (p === '/api/admin/inventario' && m === 'GET') return json(200, { productos: await getCatalog(env) });
+    if (p === '/api/admin/inventario' && m === 'GET') return json(200, { productos: await getCatalog(env), esperando: await esperando(env) });
     if (p === '/api/admin/inventario' && m === 'PUT') {
       const b = await readJson(request);
       const lista = Array.isArray(b.productos) ? b.productos : [];
@@ -222,7 +226,7 @@ async function api(request, env, ctx, url) {
         }
       }
       if (stmts.length) await env.DB.batch(stmts);
-      return json(200, { productos: await getCatalog(env) });
+      return json(200, { productos: await getCatalog(env), esperando: await esperando(env) });
     }
     if (p === '/api/admin/ajustes' && m === 'GET') return json(200, { ajustes: await getSettings(env), negocio: mail.businessEmail(env), correos: !!env.RESEND_API_KEY });
     if (p === '/api/admin/ajustes' && m === 'PUT') {
